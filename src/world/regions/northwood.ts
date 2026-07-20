@@ -35,6 +35,7 @@ export function build(): AreaMap {
   // 通往南口的小路
   fillRect(g, 'path', 21, 10, 23, 31);
   fillRect(g, 'path', 12, 16, 32, 17); // 横向林道
+  fillRect(g, 'path', 15, 1, 17, 16); // 通北口(登山道 → 山顶)
 
   const warps = warpsForRegion('northwood');
   carveWarpOpenings(g, warps, 'northwood');

@@ -26,6 +26,11 @@ const PASSAGES: Passage[] = [
     b: { region: 'northwood', rect: { x: 20, y: 30, w: 4, h: 2 }, entry: { x: 22, y: 27 } },
   },
   {
+    kind: 'edge', label: '登山道',
+    a: { region: 'northwood', rect: { x: 14, y: 0, w: 4, h: 2 }, entry: { x: 16, y: 4 } },
+    b: { region: 'summit', rect: { x: 14, y: 32, w: 4, h: 2 }, entry: { x: 16, y: 30 } },
+  },
+  {
     kind: 'edge', label: '田间路',
     a: { region: 'town', rect: { x: 0, y: 14, w: 2, h: 4 }, entry: { x: 4, y: 16 } },
     b: { region: 'tidalFarm', rect: { x: 42, y: 15, w: 2, h: 4 }, entry: { x: 40, y: 17 } },

@@ -13,7 +13,8 @@ const CARD_W = 128;
 const CARD_H = 38;
 
 function nodePos(col: number, row: number): { x: number; y: number } {
-  return { x: 280 + col * 200, y: 108 + row * 88 };
+  // row 从 -1(山顶)到 4;整体下移以容纳山顶节点。
+  return { x: 280 + col * 200, y: 92 + (row + 1) * 74 };
 }
 
 export class WorldMap {
@@ -60,10 +61,10 @@ export class WorldMap {
     this.root.add(bg);
 
     const title = this.scene.add
-      .text(GAME_W / 2, 40, '潮汐镇 · 世界地图', { fontFamily: 'monospace', fontSize: '20px', color: '#eaf2f5' })
+      .text(GAME_W / 2, 32, '潮汐镇 · 世界地图', { fontFamily: 'monospace', fontSize: '20px', color: '#eaf2f5' })
       .setOrigin(0.5, 0.5);
     const hint = this.scene.add
-      .text(GAME_W / 2, 66, '按 M / Esc 关闭', { fontFamily: 'monospace', fontSize: '11px', color: '#9fb3bd' })
+      .text(GAME_W / 2, 54, '按 M / Esc 关闭', { fontFamily: 'monospace', fontSize: '11px', color: '#9fb3bd' })
       .setOrigin(0.5, 0.5);
     this.root.add([title, hint]);
 

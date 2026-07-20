@@ -7,7 +7,7 @@ import { type AreaMap, isTidalTerrain, terrainToTile } from '../world/areaMap';
 import type { RegionId } from '../world/ids';
 import { buildRegion } from '../world/regionGraph';
 import { TILESET_KEY, WALKABLE_INDICES } from '../world/tileset';
-import type { Warp } from '../world/warp';
+import type { Rect, Warp } from '../world/warp';
 import { Player } from '../entities/Player';
 
 // 潮汐镇 Tidewater — 区域场景(承载所有分区)
@@ -32,6 +32,7 @@ export class AreaScene extends Phaser.Scene {
   private transitioning = false;
   private warpReadyAt = 0;
   private lastToastAt = 0;
+  private lastOverlookAt = 0;
 
   constructor() {
     super('AreaScene');
@@ -97,6 +98,7 @@ export class AreaScene extends Phaser.Scene {
 
     // 传送门
     for (const warp of area.warps) this.addWarpZone(warp, player);
+    if (area.overlook) this.addOverlookZone(area.overlook, player);
 
     worldState.visited.add(id);
     bus.emit(WorldEvents.REGION, { regionId: id });
@@ -115,6 +117,23 @@ export class AreaScene extends Phaser.Scene {
     this.warpZones.push(zone);
     const col = this.physics.add.overlap(player, zone, () => this.tryWarp(warp));
     this.warpColliders.push(col);
+  }
+
+  private addOverlookZone(rect: Rect, player: Player): void {
+    const w = rect.w * TILE;
+    const h = rect.h * TILE;
+    const zone = this.add.zone(rect.x * TILE + w / 2, rect.y * TILE + h / 2, w, h);
+    this.physics.add.existing(zone, true);
+    this.warpZones.push(zone);
+    const col = this.physics.add.overlap(player, zone, () => this.tryOverlook());
+    this.warpColliders.push(col);
+  }
+
+  private tryOverlook(): void {
+    if (this.time.now - this.lastOverlookAt < 900) return;
+    this.lastOverlookAt = this.time.now;
+    bus.emit(WorldEvents.OVERLOOK);
+    bus.emit(WorldEvents.TOAST, { text: '在山顶俯瞰潮汐镇' });
   }
 
   private tryWarp(warp: Warp): void {

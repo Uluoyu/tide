@@ -38,4 +38,5 @@ export const TideEvents = {
 export const WorldEvents = {
   REGION: 'region:changed', // 切区完成(RegionChangedPayload)
   TOAST: 'hud:toast', // 浮层提示(ToastPayload)
+  OVERLOOK: 'hud:overlook', // 山顶俯瞰 → 展开世界地图(无载荷)
 } as const;

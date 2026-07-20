@@ -10,4 +10,5 @@ export type RegionId =
   | 'harbor' // 旧港
   | 'seabed' // 退潮海床
   | 'cave' // 海蚀洞
+  | 'summit' // 山顶(俯瞰全镇)
   | 'mistyIsle'; // 雾外远岛(锁)

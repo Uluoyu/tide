@@ -62,11 +62,13 @@ export class HudScene extends Phaser.Scene {
     bus.on(TideEvents.PHASE, this.onPhaseChange, this);
     bus.on(WorldEvents.REGION, this.onRegion, this);
     bus.on(WorldEvents.TOAST, this.onToast, this);
+    bus.on(WorldEvents.OVERLOOK, this.onOverlook, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       bus.off(TideEvents.TICK, this.onTick, this);
       bus.off(TideEvents.PHASE, this.onPhaseChange, this);
       bus.off(WorldEvents.REGION, this.onRegion, this);
       bus.off(WorldEvents.TOAST, this.onToast, this);
+      bus.off(WorldEvents.OVERLOOK, this.onOverlook, this);
     });
 
     // 初次同步(HudScene 启动晚于 AreaScene 首次 loadRegion)
@@ -106,6 +108,10 @@ export class HudScene extends Phaser.Scene {
     this.toastText.setText(p.text).setAlpha(1);
     this.tweens.killTweensOf(this.toastText);
     this.tweens.add({ targets: this.toastText, alpha: 0, delay: 1200, duration: 600 });
+  }
+
+  private onOverlook(): void {
+    if (!this.worldMap.visible) this.worldMap.show();
   }
 
   update(): void {

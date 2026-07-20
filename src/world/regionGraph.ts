@@ -6,6 +6,7 @@ import { build as buildHarbor } from './regions/harbor';
 import { build as buildLighthouse } from './regions/lighthousePt';
 import { build as buildNorthwood } from './regions/northwood';
 import { build as buildSeabed } from './regions/seabed';
+import { build as buildSummit } from './regions/summit';
 import { build as buildTidalFarm } from './regions/tidalFarm';
 import { build as buildTown } from './regions/town';
 
@@ -21,6 +22,7 @@ export interface RegionMeta {
 }
 
 export const REGIONS: Record<RegionId, RegionMeta> = {
+  summit: { id: 'summit', name: '山顶', worldPos: { col: 1, row: -1 }, build: buildSummit },
   northwood: { id: 'northwood', name: '北坡林居', worldPos: { col: 1, row: 0 }, build: buildNorthwood },
   tidalFarm: { id: 'tidalFarm', name: '潮间带海田', worldPos: { col: 0, row: 1 }, build: buildTidalFarm },
   town: { id: 'town', name: '镇中心广场', worldPos: { col: 1, row: 1 }, build: buildTown },

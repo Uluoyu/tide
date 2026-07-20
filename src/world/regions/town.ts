@@ -24,7 +24,7 @@ export function build(): AreaMap {
 
   // 中央石板广场
   fillRect(g, 'plaza', 16, 12, 27, 19);
-  setTile(g, 'pond', 25, 13); // 水井
+  setTile(g, 25, 13, 'pond'); // 水井
 
   // 建筑
   fillRect(g, 'building', 7, 7, 11, 9); // 玩家家

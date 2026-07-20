@@ -1,6 +1,6 @@
 import type { RegionId } from './ids';
 import { Tile } from './tileset';
-import type { Warp } from './warp';
+import type { Rect, Warp } from './warp';
 
 // 潮汐镇 Tidewater — 区域地图(所有分区共享的类型与工具)
 // 只描述"每格是什么地形";渲染成什么 tile、是否碰撞由 terrainToTile 决定。
@@ -24,6 +24,7 @@ export interface AreaMap {
   warps: Warp[];
   playerSpawn: { x: number; y: number };
   shorePoint: { x: number; y: number }; // 涨潮把潮间带上的玩家冲回这里
+  overlook?: Rect; // 观景区:踩上去俯瞰全镇(展开世界地图)。仅山顶等设置。
 }
 
 const TIDAL_TERRAINS = new Set<Terrain>(['tidal_flat', 'farm_plot', 'seabed', 'cave']);
