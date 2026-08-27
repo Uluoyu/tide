@@ -1,0 +1,10 @@
+{
+	"shell": { "name": "贝壳", "rarity": "common", "value": 8, "min_tide": "normal", "weight": 30 },
+	"seaweed": { "name": "海藻", "rarity": "common", "value": 5, "min_tide": "normal", "weight": 30 },
+	"driftwood": { "name": "漂流木", "rarity": "common", "value": 6, "min_tide": "normal", "weight": 22 },
+	"pebble": { "name": "小石头", "rarity": "common", "value": 3, "min_tide": "normal", "weight": 25 },
+	"ore": { "name": "普通矿物", "rarity": "uncommon", "value": 20, "min_tide": "normal", "weight": 10 },
+	"coral": { "name": "珊瑚", "rarity": "rare", "value": 80, "min_tide": "spring_tide", "weight": 8 },
+	"deep_pearl": { "name": "深海珍珠", "rarity": "rare", "value": 150, "min_tide": "full_moon_spring_tide", "weight": 5 },
+	"ancient_fragment": { "name": "古代碎片", "rarity": "story", "value": 0, "min_tide": "full_moon_spring_tide", "weight": 3 }
+}
