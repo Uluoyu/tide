@@ -1,21 +1,2 @@
-# Godot 4.x editor cache and imported resources
-.godot/
-export.cfg
-export_presets.cfg
-
-# Godot mono (if C# is ever added)
-.mono/
-data_*/
-mono_crash.*.json
-
-# Logs
-*.log
-
-# Editor / OS
-.idea/
-.vscode/
-.DS_Store
-Thumbs.db
-
-# OMC operational artifacts
-.omc/
+/.idea/
+/.claude/
