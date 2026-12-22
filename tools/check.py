@@ -47,9 +47,8 @@ def main():
     run(engine, '--headless', '--path', '.', '--quit-after', '600', '--script',
         'res://tests/run.gd', '--', '--suite', 'smoke', required=r'Smoke: [1-9][0-9]* checks, 0 failed')
     if args.visual:
-        for scene in ('harbor', 'board', 'beach_low'):
-            run(engine, '--path', '.', '--script', 'res://dev/capture.gd', '--',
-                '--scenario', scene, '--seed', '42', required=scene + r'[.]png')
+        run(engine, '--path', '.', '--script', 'res://dev/capture.gd', '--',
+            '--scenario', 'all', '--seed', '42', required='Capture complete')
     if args.windows:
         log = run(engine, '--headless', '--path', '.', '--export-release', 'Windows Desktop',
                   'build/TidalTown.exe', required=r'data/config/time[.]json')

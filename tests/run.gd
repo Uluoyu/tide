@@ -20,6 +20,7 @@ func run() -> void:
 		test_rules(load("res://src/simulation/Simulation.gd").new(Registry.time_config()))
 		test_saves(load("res://autoload/SaveStore.gd").new("user://p0_tests/" + str(Time.get_ticks_usec())))
 		await test_scene()
+		await test_samples()
 	print("Smoke: %d checks, %d failed" % [checks, failed])
 	quit(1 if failed > 0 or checks < 20 else 0)
 
@@ -88,3 +89,13 @@ func test_scene() -> void:
 	room.game.dispatch({"type":"advance", "minutes":1200})
 	check(room.game.store.read().get("day") == 2, "rollover saves day two")
 	room.queue_free()
+
+func test_samples() -> void:
+	var path: String = ProjectSettings.get_setting("application/run/main_scene")
+	var gallery: Node = load(path).instantiate()
+	root.add_child(gallery)
+	await process_frame
+	check(gallery.has_method("open_sample"), "launch into playable P1 samples")
+	if gallery.has_method("open_sample"):
+		load("res://tests/samples.gd").new().exercise(gallery, check)
+	gallery.queue_free()

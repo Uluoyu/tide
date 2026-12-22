@@ -1,5 +1,14 @@
 extends SceneTree
 
+const GALLERY = preload("res://scenes/main/Showcase.tscn")
+const SAMPLES: Dictionary = {"farm":1, "beach_low":2, "town":3, "mine":4, "battle":5,
+	"watered":1, "flood":2, "dialogue":3, "dark":4, "board":0, "harbor":0,
+	"rock":5, "leaf":5, "field_0":5, "field_1":5, "field_2":5, "caught":5}
+var folder: String = ProjectSettings.globalize_path("res://output")
+var gallery: Node
+var hd: SubViewport
+var scaled: TextureRect
+
 func _initialize() -> void:
 	_capture.call_deferred()
 
@@ -9,7 +18,7 @@ func _capture() -> void:
 		quit(1)
 		return
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	var scenario: String = "harbor"
+	var scenario: String = "all"
 	var world_seed: int = 42
 	if args.size() % 2 != 0:
 		quit(2)
@@ -21,27 +30,74 @@ func _capture() -> void:
 			_:
 				quit(2)
 				return
-	if scenario not in ["harbor", "beach_low", "board"]:
+	if scenario != "all" and not SAMPLES.has(scenario):
 		printerr("Unknown scenario: ", scenario)
 		quit(2)
 		return
-	var room: Node = load("res://scenes/main/Main.tscn").instantiate()
-	room.save_dir = "user://p0_tests/capture"
-	room.world_seed = world_seed
-	root.add_child(room)
-	room.set_physics_process(false)
-	if scenario == "beach_low":
-		room.game.dispatch({"type":"advance", "minutes":200})
-	if scenario == "board":
-		room.interact()
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
-	var frame: Image = root.get_texture().get_image()
-	var folder: String = ProjectSettings.globalize_path("res://output")
 	DirAccess.make_dir_recursive_absolute(folder)
-	var path: String = folder.path_join(scenario + ".png")
-	if frame == null or frame.is_empty() or frame.save_png(path) != OK:
-		quit(1)
-		return
-	print(path, "  ", JSON.stringify(room.game.state))
+	gallery = GALLERY.instantiate()
+	root.add_child(gallery)
+	gallery.process_mode = Node.PROCESS_MODE_DISABLED
+	# Render the native pixel buffer through a second 4x nearest viewport, even
+	# when the desktop cannot accommodate a physical 1920x1080 window.
+	hd = SubViewport.new()
+	hd.size = Vector2i(1920,1080)
+	hd.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	root.add_child(hd)
+	scaled = TextureRect.new()
+	scaled.size = Vector2(1920,1080)
+	scaled.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hd.add_child(scaled)
+	for sample: String in SAMPLES:
+		if scenario != "all" and scenario != sample:
+			continue
+		gallery.open_sample(SAMPLES[sample])
+		var room: Node = gallery.current
+		if SAMPLES[sample] == 0:
+			room.game.state.seed = world_seed
+		match sample:
+			"board": room.interact()
+			"flood":
+				room.feet = room.shells[0]
+				room.advance(135)
+			"watered":
+				room.feet = Vector2(211,166)
+				room.handle(KEY_E)
+			"dialogue": room.handle(KEY_E)
+			"dark": room.handle(KEY_L)
+			"rock": room.handle(KEY_C)
+			"leaf":
+				room.handle(KEY_C)
+				room.handle(KEY_C)
+			"field_0", "field_1", "field_2":
+				room.species = int(sample.right(1))
+				room.handle(KEY_V)
+			"caught":
+				room.handle(KEY_RIGHT)
+				room.handle(KEY_E)
+				room.finish_animation()
+				room.handle(KEY_Q)
+				room.finish_animation()
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		var frame: Image = root.get_texture().get_image()
+		if not _store(frame, sample, Vector2i(480,270)):
+			quit(1)
+			return
+		if sample in ["farm", "beach_low", "town", "mine", "battle"]:
+			scaled.texture = ImageTexture.create_from_image(frame)
+			hd.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
+			if not _store(hd.get_texture().get_image(), sample+"_1080p",hd.size):
+				quit(1)
+				return
+	print("Capture complete")
 	quit(0)
+
+func _store(frame: Image, sample: String, size: Vector2i) -> bool:
+	var path: String = folder.path_join(sample+".png")
+	if frame == null or frame.get_size() != size or frame.save_png(path) != OK:
+		printerr("Capture failed: ", path)
+		return false
+	print(path, "  ", size)
+	return true

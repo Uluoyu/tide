@@ -1,0 +1,9 @@
+{
+  "id": "tidal_studies_p1", "version": 1,
+  "author": "潮汐镇项目，AI 辅助程序绘制",
+  "source": "tools/studies.py",
+  "inputs": "原创几何绘图，无第三方图片或服务",
+  "use": "P1 样板，发行前随内容清单复核",
+  "atlases": {"field.png": [32,32], "portraits.png": [80,80]},
+  "rows": ["潮泡", "礁团", "芽鳍"], "columns": ["front", "back"]
+}
