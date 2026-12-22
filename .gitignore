@@ -1,2 +1,10 @@
 /.idea/
 /.claude/
+/.godot/
+/.local/
+/.venv/
+/build/
+/output/
+__pycache__/
+*.pyc
+export_credentials.cfg

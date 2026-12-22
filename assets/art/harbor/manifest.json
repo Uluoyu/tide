@@ -1,0 +1,8 @@
+{
+  "id": "harbor_p0",
+  "source": "tools/pixel_pipeline.py",
+  "files": ["harbor.png", "walker.png", "frames.json"],
+  "origin": "项目原创占位图。由 AI 辅助编写的 Pillow 绘图脚本生成，无外部素材包或参考图输入。",
+  "version": 1,
+  "usage": "潮汐镇开发样板，发行前复核并记录生成内容。"
+}

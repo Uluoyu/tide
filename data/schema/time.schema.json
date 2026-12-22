@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false, "required": ["windows"],
+  "properties": {
+    "windows": {
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "items": {
+        "type": "array", "minItems": 2, "maxItems": 2,
+        "items": {"type": "integer", "minimum": 60, "maximum": 1140}
+      }
+    }
+  }
+}
