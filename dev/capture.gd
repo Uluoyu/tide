@@ -30,7 +30,7 @@ func _capture() -> void:
 			_:
 				quit(2)
 				return
-	if scenario != "all" and not SAMPLES.has(scenario):
+	if scenario not in ["all","day"] and not SAMPLES.has(scenario):
 		printerr("Unknown scenario: ", scenario)
 		quit(2)
 		return
@@ -91,6 +91,11 @@ func _capture() -> void:
 			if not _store(hd.get_texture().get_image(), sample+"_1080p",hd.size):
 				quit(1)
 				return
+	if scenario in ["all","day"]:
+		gallery.hide()
+		if not await _day(world_seed):
+			quit(1)
+			return
 	print("Capture complete")
 	quit(0)
 
@@ -101,3 +106,36 @@ func _store(frame: Image, sample: String, size: Vector2i) -> bool:
 		return false
 	print(path, "  ", size)
 	return true
+
+func _day(world_seed: int) -> bool:
+	var scene: Node = load("res://scenes/main/Game.tscn").instantiate()
+	scene.world_seed = world_seed
+	scene.save_dir = "user://p2_capture/"+str(Time.get_ticks_usec())
+	root.add_child(scene)
+	scene.process_mode = Node.PROCESS_MODE_DISABLED
+	var steps: Array = ["title",KEY_ENTER,"farm",Vector2(234,172),KEY_E,KEY_E,KEY_E,"garden",
+		Vector2(168,169),KEY_E,"teach",KEY_E,Vector2(142,215),KEY_E,"shore",KEY_T,"low",
+		Vector2(203,143),KEY_E,Vector2(307,158),KEY_E,Vector2(112,183),KEY_E,
+		Vector2(250,82),KEY_E,"craft",KEY_E,KEY_B,"bag",KEY_B,Vector2(142,80),KEY_E,
+		Vector2(355,175),KEY_E,"mine",Vector2(125,184),KEY_E,Vector2(190,158),KEY_E,
+		Vector2(310,151),KEY_E,"battle",KEY_E,KEY_SPACE,"attack",KEY_Q,KEY_SPACE,"throw"]
+	if world_seed == 42:
+		steps.append_array([KEY_E,Vector2(67,157),KEY_E,Vector2(168,169),KEY_E,"memory",KEY_E,
+			KEY_B,KEY_TAB,"team",KEY_B,{"advance":650},"night",Vector2(147,140),KEY_E,"home",
+			Vector2(176,120),KEY_E,"sleep",KEY_E,"summary",KEY_E,"morning"])
+	for step: Variant in steps:
+		match typeof(step):
+			TYPE_VECTOR2: scene.world.feet = step
+			TYPE_INT: scene.handle(step)
+			TYPE_DICTIONARY: scene.commit("advance",step.advance)
+			TYPE_STRING:
+				scene._physics_process(0.0)
+				if scene.battle:
+					scene.battle.queue_redraw()
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
+				var frame: Image = root.get_texture().get_image()
+				if not _store(frame,"day_"+step,Vector2i(480,270)):
+					return false
+		scene.timeout = 0
+	return world_seed != 42 or (scene.game.state.day == 2 and scene.game.state.answered and scene.saved)

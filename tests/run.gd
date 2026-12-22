@@ -21,6 +21,8 @@ func run() -> void:
 		test_saves(load("res://autoload/SaveStore.gd").new("user://p0_tests/" + str(Time.get_ticks_usec())))
 		await test_scene()
 		await test_samples()
+		load("res://tests/day.gd").new().exercise(check)
+		await test_game()
 	print("Smoke: %d checks, %d failed" % [checks, failed])
 	quit(1 if failed > 0 or checks < 20 else 0)
 
@@ -91,7 +93,7 @@ func test_scene() -> void:
 	room.queue_free()
 
 func test_samples() -> void:
-	var path: String = ProjectSettings.get_setting("application/run/main_scene")
+	var path: String = "res://scenes/main/Showcase.tscn"
 	var gallery: Node = load(path).instantiate()
 	root.add_child(gallery)
 	await process_frame
@@ -99,3 +101,19 @@ func test_samples() -> void:
 	if gallery.has_method("open_sample"):
 		load("res://tests/samples.gd").new().exercise(gallery, check)
 	gallery.queue_free()
+
+func test_game() -> void:
+	var scene: Node = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	scene.world_seed = 42
+	scene.save_dir = "user://p2_tests/scene_" + str(Time.get_ticks_usec())
+	root.add_child(scene)
+	await process_frame
+	check(scene.mode == "title","P2 launches title")
+	scene.handle(KEY_ENTER)
+	check(scene.game.state.map == "farm" and scene.world.can_walk(scene.world.feet),"new game outside cabin")
+	scene.handle(KEY_B)
+	scene._physics_process(1.0)
+	check(scene.mode == "bag" and scene.game.state.minute == 0,"bag pauses time")
+	scene.handle(KEY_ESCAPE)
+	load("res://tests/play.gd").new().exercise(scene,check)
+	scene.queue_free()

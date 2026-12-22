@@ -14,11 +14,12 @@ func _init(seed_value: int, directory: String) -> void:
 	state = sim.initial(seed_value)
 	store = Store.new(directory)
 
-func dispatch(command: Dictionary) -> void:
+func dispatch(command: Dictionary) -> Dictionary:
 	var result: Dictionary = sim.step(state, command)
 	if result.error.is_empty():
 		state = result.state
 		committed.emit(result.events)
+	return result
 
 func restore() -> bool:
 	var loaded: Dictionary = store.read()

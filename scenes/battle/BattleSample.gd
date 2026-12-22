@@ -98,9 +98,8 @@ func _stats(x: int, y: int, who: int, health: int, ally: bool) -> void:
 	text_at(x+10,y+43,ELEMENTS[who]+"系",TINTS[who],10)
 	text_at(x+80,y+43,"HP %02d / 40" % health,MUTED,10)
 
-func _draw() -> void:
+func _arena(foe: int) -> void:
 	draw_texture(SKY,Vector2.ZERO)
-	var foe: int = (species + 1)%3
 	var bob: float = sin(seconds*3)*1.5
 	var hit: bool = animation == "hit"
 	var throwing: bool = animation == "throw"
@@ -124,6 +123,11 @@ func _draw() -> void:
 		for j: int in [-1,0,1]:
 			draw_line(q+Vector2(0,7),q+Vector2(j*6,-5),Color("ed8659"),2)
 		diamond(q,4,AQUA)
+
+func _draw() -> void:
+	var foe: int = (species + 1)%3
+	var throwing: bool = animation == "throw"
+	_arena(foe)
 	_stats(12,13,foe,hp,false)
 	_stats(320,141,species,40,true)
 	panel(Rect2(8,196,464,39))

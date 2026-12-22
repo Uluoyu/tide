@@ -46,12 +46,16 @@ def main():
     run(engine, '--headless', '--path', '.', '--import')
     run(engine, '--headless', '--path', '.', '--quit-after', '600', '--script',
         'res://tests/run.gd', '--', '--suite', 'smoke', required=r'Smoke: [1-9][0-9]* checks, 0 failed')
+    run(engine, '--headless', '--path', '.', '--quit-after', '90', '--script',
+        'res://dev/playtest.gd', '--', '--self-test', required='Playtest timer OK')
     if args.visual:
         run(engine, '--path', '.', '--script', 'res://dev/capture.gd', '--',
             '--scenario', 'all', '--seed', '42', required='Capture complete')
     if args.windows:
         log = run(engine, '--headless', '--path', '.', '--export-release', 'Windows Desktop',
                   'build/TidalTown.exe', required=r'data/config/time[.]json')
+        if 'data/config/day.json' not in log:
+            raise SystemExit('Missing day configuration in export')
         if any(f'res://{d}/' in log for d in ('tests', 'dev', 'tools', 'docs')):
             raise SystemExit('Development files in export')
         if os.name == 'nt':

@@ -1,5 +1,6 @@
 """Validate tide configuration, including constraints across the two windows."""
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -28,10 +29,59 @@ def validate_time(path: Path) -> None:
         last_end = end
 
 
+def validate_fields(value, rule, key='day'):
+    """Check the subset of JSON Schema used by day.schema.json without dependencies."""
+    types = {'integer': (int,), 'number': (int, float), 'array': (list,),
+             'object': (dict,), 'string': (str,)}
+    if 'const' in rule and value != rule['const']:
+        raise ValueError(f'{key}: unexpected value')
+    if 'type' not in rule:
+        return
+    if type(value) not in types[rule['type']]:
+        raise ValueError(f'{key}: expected {rule["type"]}')
+    if isinstance(value, dict):
+        missing = set(rule.get('required', [])) - value.keys()
+        if missing:
+            raise ValueError(f'{key}: missing {missing}')
+        for name, child in value.items():
+            sub = rule.get('properties', {}).get(name, rule.get('additionalProperties', {}))
+            validate_fields(child, sub, f'{key}.{name}')
+    elif isinstance(value, list):
+        if not rule['minItems'] <= len(value) <= rule['maxItems']:
+            raise ValueError(f'{key}: wrong length')
+        for child in value:
+            validate_fields(child, rule['items'], key)
+    elif isinstance(value, str):
+        if len(value.strip()) < rule.get('minLength', 0):
+            raise ValueError(f'{key}: empty string')
+    elif not math.isfinite(value) or not rule.get('minimum', -math.inf) <= value <= rule.get('maximum', math.inf):
+        raise ValueError(f'{key}: out of bounds')
+
+
+def validate_day(data):
+    validate_fields(data, json.loads((ROOT / 'schema/day.schema.json').read_text(encoding='utf-8')))
+    if set(data['recipe']['materials']) != {'shell', 'tide_crystal'}:
+        raise ValueError('unexpected recipe ingredient')
+    if data['recipe']['materials']['shell'] > 3 or data['recipe']['materials']['tide_crystal'] > 1:
+        raise ValueError('tutorial does not supply enough ingredients')
+    for profile in data['species'].values():
+        if set(profile['moves']) - data['moves'].keys() or profile['type'] not in data['types']:
+            raise ValueError('unknown move or species type')
+    for move in data['moves'].values():
+        if move['type'] not in data['types']:
+            raise ValueError('unknown attack type')
+    for row in data['types'].values():
+        if row.keys() - data['types'].keys():
+            raise ValueError('unknown defense type')
+
+
 if __name__ == '__main__':
     source = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'config/time.json'
     try:
         validate_time(source)
+        if len(sys.argv) == 1:
+            validate_day(json.loads((ROOT / 'config/day.json').read_text(encoding='utf-8')))
+            print('OK  day.json')
     except (OSError, ValueError) as error:
         sys.exit(f'{source}: {error}')
     print(f'OK  {source.name}')

@@ -15,7 +15,7 @@ const YUN = Vector2(267,166)
 const SAFE = Vector2(182,88)
 const EXIT = Vector2(50,157)
 const WALK = [1,0,2,0]
-const ORE_SPOTS = [Vector2(208,158),Vector2(275,106),Vector2(143,189)]
+const ORE_SPOTS = Manager.Simulation.State.Places.ROCKS
 const PLOTS = [Vector2(211,149),Vector2(234,149),Vector2(257,149),Vector2(211,127),Vector2(234,127),Vector2(257,127)]
 const START = [Vector2.ZERO, Vector2(147,144), SAFE, Vector2(249,174), Vector2(184,163)]
 const Canvas = preload("res://scenes/ui/SampleCanvas.gd")
@@ -29,7 +29,7 @@ var facing: int = 0
 var stride: float = 0.0
 var tick: float = 0.0
 var watered: Array[int] = []
-var shells: Array[Vector2] = [Vector2(203,143),Vector2(307,158),Vector2(112,183)]
+var shells: Array[Vector2] = []
 var picked: Array[int] = []
 var rescues: int = 0
 var talking: bool = false
@@ -48,6 +48,7 @@ var dialogue: Label
 
 func _init(number: int) -> void:
 	index = number
+	shells.assign(Manager.Simulation.State.Places.SHELLS)
 	minute = [0, 12, 200, 852, 545][index]
 	feet = START[index]
 	window = sim.tides.schedule(42, 1)[0]
@@ -127,19 +128,7 @@ func _physics_process(delta: float) -> void:
 	seconds += delta
 	notice_left = maxf(0,notice_left-delta)
 	if not talking:
-		var direction: Vector2 = Input.get_vector("move_left","move_right","move_up","move_down")
-		if direction != Vector2.ZERO:
-			var motion: Vector2 = direction * 83.0 * delta
-			for step: Vector2 in [Vector2(motion.x,0), Vector2(0,motion.y)]:
-				if can_walk((feet+step).round()):
-					feet += step
-			if absf(direction.x) > absf(direction.y):
-				facing = 1 if direction.x < 0 else 2
-			else:
-				facing = 3 if direction.y < 0 else 0
-			stride += delta
-		else:
-			stride = 0.0
+		_walk(delta)
 		if index == 2:
 			tick += delta
 			if tick >= 1.0:
@@ -148,6 +137,21 @@ func _physics_process(delta: float) -> void:
 	_set_light()
 	queue_redraw()
 	overlay.queue_redraw()
+
+func _walk(delta: float) -> void:
+	var direction: Vector2 = Input.get_vector("move_left","move_right","move_up","move_down")
+	if direction != Vector2.ZERO:
+		var motion: Vector2 = direction * 83.0 * delta
+		for step: Vector2 in [Vector2(motion.x,0), Vector2(0,motion.y)]:
+			if can_walk((feet+step).round()):
+				feet += step
+		if absf(direction.x) > absf(direction.y):
+			facing = 1 if direction.x < 0 else 2
+		else:
+			facing = 3 if direction.y < 0 else 0
+		stride += delta
+	else:
+		stride = 0.0
 
 func advance(amount: int) -> void:
 	# Stop after the first tide, ready to restart on T. Check each crossed minute.
@@ -305,7 +309,7 @@ func _sea() -> void:
 		var y: int = 111 + i*37%154
 		if y > Coast.shoreline(x,minute,window)+14:
 			draw_rect(Rect2(x,y,3+i%9,1),Color("97e5d8"))
-	if minute >= window.y:
+	if minute < window.x or minute >= window.y:
 		return
 	for i: int in shells.size():
 		if picked.has(i):
@@ -328,6 +332,10 @@ func _villager() -> void:
 	for i: int in 12:
 		var twinkle: Vector2 = Vector2(5+(i*39)%469,222+(i*7)%16)
 		draw_rect(Rect2(twinkle,Vector2(4+roundi(sin(seconds*2+i)*3),1)),MUTED)
+	_draw_yun(YUN)
+
+func _draw_yun(at: Vector2) -> void:
+	draw_set_transform(at-YUN)
 	draw_circle(YUN+Vector2(0,-12),9,DARK)
 	draw_rect(Rect2(260,151,15,14),Color("b76c88"))
 	draw_rect(Rect2(261,154,12,3),GOLD)
@@ -338,6 +346,7 @@ func _villager() -> void:
 	for x: int in [262,269]:
 		draw_rect(Rect2(x,144,2,3),DARK)
 	diamond(Vector2(267,124+roundi(sin(seconds*3))),4,GOLD)
+	draw_set_transform(Vector2.ZERO)
 
 func _cave() -> void:
 	for i: int in ORE_SPOTS.size():

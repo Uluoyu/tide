@@ -20,3 +20,19 @@ class ConfigTest(unittest.TestCase):
                     result = subprocess.run([sys.executable, 'tools/validate_data.py', str(path)],
                                             capture_output=True, text=True)
                     self.assertEqual(result.returncode, expected, result.stderr)
+
+    def test_day_data(self):
+        from tools.validate_data import ROOT, validate_day
+        for path, invalid in [('species.pebblet.catch_rate', 256),
+                              ('species.tide_bubble.moves', ['unknown', 'bubble']),
+                              ('recipe.materials.shell', 4), ('battle.minutes', False),
+                              ('moves.ripple.type', 'missing'), ('cost.hoe', 0)]:
+            with self.subTest(path=path):
+                data = json.loads((ROOT / 'config/day.json').read_text(encoding='utf-8'))
+                target = data
+                *keys, last = path.split('.')
+                for key in keys:
+                    target = target[key]
+                target[last] = invalid
+                with self.assertRaises(ValueError):
+                    validate_day(data)

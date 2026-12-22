@@ -25,7 +25,7 @@ var position_exact: Vector2
 func _ready() -> void:
 	game = Manager.new(world_seed, save_dir)
 	game.committed.connect(_on_committed)
-	position_exact = Vector2(game.state.x, game.state.y)
+	position_exact = Manager.Simulation.State.SPAWN
 	player.position = position_exact
 	clock = _label(Rect2(9, 8, 113, 25))
 	phase = _label(Rect2(305, 8, 166, 25))
@@ -140,7 +140,7 @@ func _save(message: String) -> void:
 func _on_committed(events: Array) -> void:
 	if "day_started" in events or "loaded" in events:
 		elapsed = 0.0
-		position_exact = Vector2(game.state.x, game.state.y)
+		position_exact = Manager.Simulation.State.SPAWN if "day_started" in events else Vector2(game.state.x, game.state.y)
 		if not _can_walk(position_exact):
 			position_exact = Manager.Simulation.State.SPAWN
 		player.position = position_exact.round()

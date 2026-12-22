@@ -1,0 +1,27 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "type":"object",
+  "required":["items","recipe","crop","cost","passout","battle","types","species","moves"],
+  "properties":{
+    "items":{"type":"object","required":["shell","tide_crystal","copper","bean","seed","shell_capsule"],"additionalProperties":{"type":"string","minLength":1}},
+    "recipe":{"type":"object","required":["materials","result"],"properties":{
+      "materials":{"type":"object","required":["shell","tide_crystal"],"additionalProperties":{"type":"integer","minimum":1}},
+      "result":{"type":"object","required":["item","count"],"properties":{"item":{"const":"shell_capsule"},"count":{"type":"integer","minimum":1,"maximum":99}}}
+    }},
+    "cost":{"type":"object","required":["hoe","water","pick"],"additionalProperties":{"type":"integer","minimum":1}},
+    "crop":{"type":"object","required":["growth_days","seeds_per_harvest"],"additionalProperties":{"type":"integer","minimum":1}},
+    "passout":{"type":"object","required":["wiped","late"],"additionalProperties":{"type":"integer","minimum":0}},
+    "battle":{"type":"object","required":["minutes","level","critical","stab","critical_multiplier","min_roll"],"properties":{
+      "minutes":{"type":"integer","minimum":1,"maximum":10},"level":{"type":"integer","minimum":1,"maximum":50},
+      "critical":{"type":"number","minimum":0,"maximum":1},"min_roll":{"type":"number","minimum":0,"maximum":1},
+      "stab":{"type":"number","minimum":1},"critical_multiplier":{"type":"number","minimum":1}
+    }},
+    "types":{"type":"object","required":["tide","rock"],"additionalProperties":{"type":"object","additionalProperties":{"type":"number","minimum":0}}},
+    "species":{"type":"object","required":["tide_bubble","pebblet"],"additionalProperties":{
+      "type":"object","required":["name","type","hp","atk","def","spd","moves","catch_rate"],
+      "properties":{"name":{"type":"string","minLength":1},"type":{"type":"string"},"moves":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"string"}},"catch_rate":{"type":"integer","minimum":0,"maximum":255}},
+      "additionalProperties":{"type":"integer","minimum":1}
+    }},
+    "moves":{"type":"object","additionalProperties":{"type":"object","required":["name","type","power"],"properties":{"name":{"type":"string","minLength":1},"type":{"type":"string"},"power":{"type":"integer","minimum":1}}}}
+  }
+}

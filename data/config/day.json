@@ -1,0 +1,19 @@
+{
+  "items": {"shell":"贝壳", "tide_crystal":"潮汐结晶", "copper":"铜矿", "bean":"潮汐豆", "seed":"豆种", "shell_capsule":"潮灵贝"},
+  "recipe": {"materials":{"shell":3,"tide_crystal":1},"result":{"item":"shell_capsule","count":2}},
+  "crop": {"growth_days":4,"seeds_per_harvest":1},
+  "cost": {"hoe":2,"water":2,"pick":3},
+  "passout": {"wiped":500,"late":1000},
+  "battle": {"minutes":1,"level":5,"critical":0.0625,"stab":1.5,"critical_multiplier":1.5,"min_roll":0.85},
+  "types": {"tide":{"rock":2},"rock":{"tide":0.5,"rock":0.5}},
+  "species": {
+    "tide_bubble":{"name":"潮泡","type":"tide","hp":55,"atk":50,"def":48,"spd":55,"moves":["ripple","bubble"],"catch_rate":0},
+    "pebblet":{"name":"石砾仔","type":"rock","hp":45,"atk":55,"def":60,"spd":30,"moves":["chip","rockfall"],"catch_rate":190}
+  },
+  "moves": {
+    "ripple":{"name":"浪花","type":"tide","power":12},
+    "bubble":{"name":"泡沫弹","type":"tide","power":36},
+    "chip":{"name":"碎岩","type":"rock","power":30},
+    "rockfall":{"name":"落石","type":"rock","power":50}
+  }
+}
