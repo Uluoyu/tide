@@ -85,7 +85,7 @@ func target() -> String:
 				targets[shells[shell]] = "gather"
 		"mine_01": targets = Mine.targets(s,room)
 	for action: String in P.TRAVEL:
-		if s.map == P.TRAVEL[action][0]:
+		if action not in P.PATHS and s.map == P.TRAVEL[action][0]:
 			targets[P.TRAVEL[action][1]] = action
 	var nearest: int = P.spot(feet,targets.keys())
 	return targets.values()[nearest] if nearest != -1 else ""
@@ -100,6 +100,11 @@ func _actor() -> void:
 		draw_rect(Rect2(p+Vector2(8,-14),Vector2(4,6)),GOLD)
 
 func _villager() -> void:
+	# Continue the east-west lane through the cobblestones to the street edge.
+	for row: int in 4:
+		for col: int in 4:
+			var x: int = 422+col*16+(row%2)*8
+			draw_rect(Rect2(x,152+row*8,15,7),Color("c9917644"))
 	for x: int in range(202,302,12):
 		var h: int = 83+roundi(8*sin((x-202)*PI/100))
 		draw_line(Vector2(x,h),Vector2(x+12,h),DARK,2)
@@ -113,9 +118,28 @@ func _hud(_ui: Canvas) -> void:
 	pass
 
 func _tag(p: Vector2, label: String, accent: Color = GOLD) -> void:
-	var w: int = 12*label.length()+10
-	panel(Rect2(p.x-floori(w/2.0),p.y-14,w,18),accent)
+	var w: int = 11*label.length()+10
+	var area: Rect2 = Rect2(p.x-floori(w/2.0),p.y-12,w,16)
+	if area.intersects(Rect2(feet-Vector2(10,27),Vector2(20,28))):
+		return
+	_cut_rect(area,Color("472816ed"),3)
 	centered(int(p.x),int(p.y),label,accent,11)
+
+func _sign(action: String, at: Vector2, label: String) -> void:
+	var direction: Vector2 = P.PATHS[action].direction
+	var close: bool = P.nearby_path(s.map,feet) == action
+	var tint: Color = GOLD if close else CREAM
+	var width: int = 11*label.length()+28
+	var area: Rect2 = Rect2(at-Vector2(floori(width/2.0),9),Vector2(width,18))
+	if area.intersects(Rect2(feet-Vector2(10,27),Vector2(20,28))):
+		area.position.x += (width+3) * (-1 if at.x > 240 else 1)
+	timber(area,tint)
+	text_at(int(area.position.x)+20,int(at.y)+4,label,INK,11)
+	var tip: Vector2 = area.position+Vector2(10,9)+direction*roundi(sin(seconds*4))
+	for i: int in 4:
+		for side: int in [-1,1]:
+			var point: Vector2 = tip+direction*(1-i)+direction.orthogonal()*side*i
+			draw_rect(Rect2(point-Vector2.ONE,Vector2(3,3)),INK)
 
 func _draw() -> void:
 	if index == 0:
@@ -142,17 +166,17 @@ func _draw() -> void:
 			_tag(Vector2(145,65),"小屋")
 			if P.yun_home(s):
 				_tag(Vector2(184,133),"芸姨",AQUA)
-			_tag(Vector2(68,150),"灯塔街",AQUA)
+			_sign("town",Vector2(41,110),"灯塔街")
 			_tag(Vector2(295,201),"收购箱")
-			_tag(Vector2(142,224),"去浅滩")
+			_sign("beach",Vector2(141,219),"浅滩")
 			_tag(Vector2(355,132),"矿洞")
 		2:
-			_tag(Vector2(142,59),"回家园")
+			_sign("farm",Vector2(141,36),"农场")
 			_tag(Vector2(250,59),"制贝台",AQUA)
 		3:
 			_tag(Vector2(145,95),"研究站",AQUA)
 			_tag(Vector2(347,95),"杂货店")
-			_tag(Vector2(236,224),"回农场")
+			_sign("return_farm",Vector2(446,110),"农场")
 			for id: String in ["yun","man","lin"]:
 				if id != "yun" or not P.yun_home(s):
 					_tag(P.resident(s,id)-Vector2(0,31),Manager.Simulation.Day.Town.NAMES[id],AQUA)
@@ -213,6 +237,14 @@ func _plot(plot: int) -> void:
 
 func _sea() -> void:
 	super()
+	# Clear the fence behind the north path and add a short plank ramp.
+	for i: int in 7:
+		var y: int = 36+i*6
+		draw_rect(Rect2(111,y,60,6),Color("854833"))
+		draw_rect(Rect2(112,y,58,5),Color("dc9653") if i%2 else Color("e4a967"))
+		draw_rect(Rect2(112,y,58,1),GOLD)
+		for x: int in [114,166]:
+			draw_rect(Rect2(x,y+2,2,2),DARK)
 	for x: int in [235,260]:
 		draw_rect(Rect2(x,77,5,10),Color("73413c"))
 	draw_rect(Rect2(230,69,40,11),DARK)

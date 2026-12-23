@@ -127,7 +127,7 @@ func perform(s: Dictionary, action: String, pos: Vector2, low_index: int) -> Str
 	if Places.TRAVEL.has(action):
 		var gate: Array = Places.TRAVEL[action]
 		if s.map == gate[0] and Places.near(pos,gate[1]):
-			Places.enter(s,gate[2])
+			Places.enter(s,gate[2],action)
 			return ""
 	if action in ["teach","aid","remember","remember_evolution","hint","chat","seed_help"] and Town.at_person(s,pos,"yun"):
 		return _talk(s,action)

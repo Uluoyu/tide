@@ -65,50 +65,60 @@ func _portrait(_who: int, at: Vector2, back: bool, blink: bool = false) -> void:
 func _health(x: int, y: int, member: Dictionary, value: int, ally: bool) -> void:
 	var profile: Dictionary = combat.data.species[member.species]
 	var top: int = member.max_hp
-	panel(Rect2(x,y,152,49))
-	diamond(Vector2(x+11,y+13),4,AQUA if ally else GOLD)
-	text_at(x+20,y+17,("" if ally else "野生 ")+profile.name)
-	text_at(x+110,y+17,"Lv. %d" % member.level,GOLD,11)
-	draw_rect(Rect2(x+10,y+23,132,5),Color("455062"))
-	draw_rect(Rect2(x+10,y+23,floori(132.0*value/top),5),AQUA if value*3 > top else GOLD)
-	text_at(x+10,y+42,Combat.TYPES[profile.type]+"系  "+Combat.STATUS[member.status],GOLD,10)
-	text_at(x+76,y+42,"HP %02d / %02d" % [value,top],CREAM,10)
+	timber(Rect2(x,y,152,49))
+	diamond(Vector2(x+11,y+13),4,PINE if ally else RUST)
+	text_at(x+20,y+17,("" if ally else "野生 ")+profile.name,INK)
+	text_at(x+110,y+17,"Lv. %d" % member.level,RUST,11)
+	meter(Rect2(x+10,y+23,132,5),value,top,LEAF if value*3 > top else CORAL)
+	text_at(x+10,y+42,Combat.TYPES[profile.type]+"系  "+Combat.STATUS[member.status],RUST,10)
+	text_at(x+76,y+42,"HP %02d / %02d" % [value,top],INK,10)
 	if not ended:
 		var mods: Dictionary = foe.ally if ally else foe.wild
 		if mods != Combat.stages():
 			var baseline: int = y-6 if ally else y+63
-			panel(Rect2(x,baseline-13,152,17))
-			centered(x+76,baseline,"攻 %+d    防 %+d    速 %+d" % [mods.atk,mods.def,mods.spd],AQUA,10)
+			timber(Rect2(x,baseline-13,152,17))
+			centered(x+76,baseline,"攻 %+d    防 %+d    速 %+d" % [mods.atk,mods.def,mods.spd],PINE,10)
 
 func _draw() -> void:
 	_arena(1)
 	_health(12,13,foe,hp,false)
 	_health(316,141,pet,pet.hp,true)
-	panel(Rect2(8,196,464,39))
+	timber(Rect2(8,195,464,68))
 	var chance: int = roundi(100*combat.chance(hp,foe.species,foe.level,foe.status))
-	text_at(15,212,clock+"  ·  "+("本回合结束" if ended else "捕获率 %d%%" % chance),AQUA,11)
-	text_at(15,227,"投贝中…" if animation == "throw" else message,CREAM,10)
+	text_at(18,212,clock+"  ·  "+("战斗结束" if ended else "捕获率 %d%%" % chance),PINE,11)
+	var feedback: String = "投贝中…" if animation == "throw" else message
+	var long_message: bool = not ended and THEME.default_font.get_string_size(feedback,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x > 130
+	if not long_message:
+		text_at(18,229,feedback,INK,10)
+	draw_rect(Rect2(17,236,446,1),RIM)
 	if ended:
-		centered(332,220,"空格  跳过动画" if busy() else "E   继续",GOLD)
+		keycap(324,216,"空格" if busy() else "E",GOLD)
+		text_at(345,220,"跳过动画" if busy() else "继续",INK)
+		centered(240,254,"随行伙伴 %d / 6     ·     剩余潮灵贝 ×%d" % [party.size(),capsules],UMBER,11)
 	else:
 		for j: int in 4:
-			var x: int = 148+j*61
-			if slot == j:
-				panel(Rect2(x,202,58,27),CREAM,GOLD)
+			var x: int = 154+j*58
+			wood_slot(Rect2(x,202,54,27),slot == j,true)
 			var move: String = combat.data.species[pet.species].moves[j]
-			centered(x+29,220,combat.data.moves[move].name,DARK if slot==j else CREAM,11)
-		centered(429,220,"Q 投贝 ×%d" % capsules,GOLD,11)
-	panel(Rect2(8,239,464,24))
-	centered(240,255,"← → 选招   E 出招   Tab 换人   Esc 逃跑   F ×%d   空格 跳过" % speed,CREAM,11)
+			centered(x+27,220,combat.data.moves[move].name,RUST if slot == j else INK,11)
+		keycap(399,216,"Q",GOLD if capsules else MUTED)
+		centered(436,220,"投贝 ×%d" % capsules,RUST if capsules else UMBER,11)
+		if long_message:
+			centered(240,254,feedback,RUST,11)
+		elif busy():
+			centered(240,254,"F  切速 ×%d      空格  跳过动画" % speed,UMBER,11)
+		else:
+			centered(240,254,"← → 选招      E 出招      Tab 换人      Esc 逃跑      F 切速 ×%d" % speed,INK,11)
 	if switching:
-		panel(Rect2(115,28,250,197))
-		centered(240,50,"替换出战伙伴",GOLD,14)
+		draw_rect(Rect2(0,0,480,270),Color("101f36ac"))
+		timber(Rect2(115,28,250,197))
+		centered(240,50,"替换出战伙伴",RUST,14)
 		for i: int in party.size():
 			var p: Dictionary = party[i]
 			var y: int = 71+i*22
 			if i == choice:
-				panel(Rect2(129,y-15,222,20),AQUA,Color("245060"))
-			text_at(138,y,combat.data.species[p.species].name)
-			text_at(211,y,"Lv.%d    HP %d/%d" % [p.level,p.hp,p.max_hp],MUTED,11)
-			text_at(316,y,"出战" if i == foe.active else Combat.STATUS[p.status],GOLD,10)
-		centered(240,210,"↑ ↓ 选择     E 换人     Esc 取消",AQUA,11)
+				wood_slot(Rect2(129,y-15,222,20),true)
+			text_at(138,y,combat.data.species[p.species].name,INK)
+			text_at(211,y,"Lv.%d    HP %d/%d" % [p.level,p.hp,p.max_hp],UMBER,11)
+			text_at(316,y,"出战" if i == foe.active else Combat.STATUS[p.status],RUST,10)
+		centered(240,210,"↑ ↓ 选择     E 换人     Esc 取消",PINE,11)

@@ -114,17 +114,17 @@ func _day(world_seed: int) -> bool:
 	root.add_child(scene)
 	scene.process_mode = Node.PROCESS_MODE_DISABLED
 	var steps: Array = ["title",KEY_ENTER,"create",KEY_ENTER,"farm",Vector2(234,172),KEY_E,KEY_E,KEY_E,"garden",
-		Vector2(168,169),KEY_E,"teach",KEY_E,Vector2(142,215),KEY_E,"shore",KEY_T,"low",
+		Vector2(168,169),KEY_E,"teach",KEY_E,Vector2(142,205),"passage",{"walk":"move_down"},"shore",KEY_T,"low",
 		Vector2(203,143),KEY_E,Vector2(307,158),KEY_E,Vector2(112,183),KEY_E,
-		Vector2(250,82),KEY_E,"craft",KEY_E,KEY_B,"bag",KEY_B,Vector2(142,80),KEY_E,
+		KEY_B,"supplies",KEY_B,Vector2(250,82),KEY_E,"craft",KEY_E,KEY_B,"bag",KEY_B,Vector2(142,88),{"walk":"move_up"},"north",
 		Vector2(355,175),KEY_E,"mine",Vector2(125,184),KEY_E,Vector2(190,158),KEY_E,
 		Vector2(310,151),KEY_E,"battle",KEY_E,KEY_SPACE,"attack",KEY_Q,KEY_SPACE,"throw"]
 	if world_seed == 42:
 		steps.append_array([KEY_E,Vector2(67,157),KEY_E,Vector2(168,169),KEY_E,"memory",KEY_E,
 			KEY_B,KEY_TAB,"team",KEY_DOWN,"lion",KEY_E,"evolution",KEY_E,"evolved",KEY_E,KEY_F,KEY_B,
-			KEY_C,"calendar",KEY_ESCAPE,KEY_X,"dex",KEY_ESCAPE,Vector2(70,166),KEY_E,"town",
+			KEY_C,"calendar",KEY_ESCAPE,KEY_X,"dex",KEY_ESCAPE,Vector2(32,166),"west",{"walk":"move_left"},"town",
 			Vector2(346,155),KEY_E,"shop",KEY_ESCAPE,Vector2(145,155),KEY_E,"lab",KEY_B,"box",KEY_ESCAPE,
-			Vector2(245,121),KEY_E,"lin",KEY_E,KEY_J,"log",KEY_ESCAPE,Vector2(239,203),KEY_E,
+			Vector2(245,121),KEY_E,"lin",KEY_E,KEY_J,"log",KEY_ESCAPE,Vector2(448,166),{"walk":"move_right"},"east",
 			{"advance":650},"night",Vector2(147,140),KEY_E,"home",
 			Vector2(176,120),KEY_E,"sleep",KEY_E,"summary",KEY_E,"morning",
 			Vector2(240,195),KEY_E,Vector2(355,175),KEY_E,Vector2(310,151),KEY_E,"lion_battle",KEY_TAB,"switch"])
@@ -132,7 +132,20 @@ func _day(world_seed: int) -> bool:
 		match typeof(step):
 			TYPE_VECTOR2: scene.world.feet = step
 			TYPE_INT: scene.handle(step)
-			TYPE_DICTIONARY: scene.commit("advance",step.advance)
+			TYPE_DICTIONARY:
+				if step.has("walk"):
+					var source: String = scene.game.state.map
+					Input.action_press(step.walk)
+					for i: int in 24:
+						scene._physics_process(1.0/60)
+						if scene.game.state.map != source:
+							break
+					Input.action_release(step.walk)
+					if scene.game.state.map == source:
+						printerr("Passage failed: ",source," ",step.walk)
+						return false
+				else:
+					scene.commit("advance",step.advance)
 			TYPE_STRING:
 				scene._physics_process(0.0)
 				if scene.battle:

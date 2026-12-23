@@ -62,6 +62,16 @@ func launch(resume: bool) -> void:
 
 # Place the actor on a legal interaction tile. Navigation is checked separately by BFS.
 func visit(target: Vector2, action: String) -> void:
+	if action in P.PATHS:
+		var direction: Vector2 = P.PATHS[action].direction
+		var key: String = {Vector2.DOWN:"move_down",Vector2.UP:"move_up",Vector2.LEFT:"move_left",Vector2.RIGHT:"move_right"}[direction]
+		room.world.feet = target-direction*4
+		Input.action_press(key)
+		for frame: int in 10:
+			room._physics_process(1.0/60)
+		Input.action_release(key)
+		verify.call(room.game.state.map == P.TRAVEL[action][2],"walk " + action)
+		return
 	for offset: Vector2 in [Vector2.ZERO,Vector2(0,16),Vector2(-17,0),Vector2(17,0),Vector2(0,-17),Vector2(0,24)]:
 		var point: Vector2 = target+offset
 		if room.world.can_walk(point):

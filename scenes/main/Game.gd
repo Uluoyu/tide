@@ -137,7 +137,15 @@ func _physics_process(delta: float) -> void:
 	hud.queue_redraw()
 	timeout = maxf(0,timeout-delta)
 	if world and world.visible:
+		var previous: Vector2 = world.feet
 		world.update_world(delta,mode == "play")
+		if mode == "play" and world.feet != previous:
+			var path: String = P.passage(game.state.map,world.feet,world.feet-previous)
+			if path != "":
+				timeout = 0
+				var facing: int = world.facing
+				commit(path)
+				world.facing = facing
 	if mode == "play":
 		elapsed += delta
 		if elapsed >= 1.0:
@@ -355,7 +363,7 @@ func _partner_action(action: String) -> void:
 
 func _wait_tide() -> void:
 	var s: Dictionary = game.state
-	if world.feet.y > 98:
+	if world.feet.y > P.WAIT_Y:
 		_notify("先回到岸上再等潮。")
 		return
 	for w: Vector2i in game.sim.tides.schedule(s.seed,s.day):
@@ -379,7 +387,7 @@ func _interact() -> void:
 		"shop","lab","box","ship": _open(action)
 		"craft","sleep": mode = action
 		"wet": _notify(NOTICES.wet)
-		"": _notify("走近标记，按 E 互动。")
+		"": _notify("沿箭头走过通道即可通行。" if P.nearby_path(game.state.map,world.feet) != "" else "走近标记，按 E 互动。")
 		_: commit(action)
 
 func commit(action: String, minutes: int = 0, index: int = -1) -> void:

@@ -11,6 +11,17 @@ func visit(p: Vector2, action: String) -> void:
 	verify.call(scene.world.target() == action,"target " + action)
 	scene.handle(KEY_E)
 
+func walk_through(start: Vector2, direction: String, destination: String) -> void:
+	scene.world.feet = start
+	verify.call(scene.world.can_walk(start) and scene.world.target() == "", "passage has no E prompt: " + destination)
+	Input.action_press(direction)
+	for i: int in 18:
+		scene._physics_process(1.0/60)
+		if scene.game.state.map == destination:
+			break
+	Input.action_release(direction)
+	verify.call(scene.game.state.map == destination and scene.world.can_walk(scene.world.feet.round()), "walk through to " + destination)
+
 func exercise(room: Node, check: Callable) -> void:
 	scene = room
 	verify = check
@@ -24,7 +35,30 @@ func exercise(room: Node, check: Callable) -> void:
 	scene._physics_process(1.0)
 	check.call(scene.mode == "talk" and scene.game.state.minute == 0,"dialogue pauses clock")
 	scene.handle(KEY_E)
-	visit(Route.BEACH,"beach")
+	scene.world.feet = Vector2(28,166)
+	scene.handle(KEY_ESCAPE)
+	Input.action_press("move_left")
+	scene._physics_process(0.15)
+	Input.action_release("move_left")
+	check.call(scene.mode == "pause" and scene.game.state.map == "farm", "paused at passage")
+	scene.handle(KEY_ESCAPE)
+	scene.world.feet = Vector2(142,215)
+	scene._physics_process(0.02)
+	check.call(scene.game.state.map == "farm", "standing still at passage does not travel")
+	Input.action_press("move_right")
+	scene._physics_process(0.05)
+	Input.action_release("move_right")
+	check.call(scene.game.state.map == "farm", "walking across passage does not travel")
+	walk_through(Vector2(28,163),"move_left","town")
+	check.call(scene.world.feet == Vector2(448,163),"street arrival keeps lane on the east side")
+	walk_through(scene.world.feet,"move_right","farm")
+	check.call(scene.world.feet == Vector2(32,163),"street returns directly to west entrance")
+	for x: int in [112,147,169]:
+		walk_through(Vector2(x,208),"move_down","beach")
+		check.call(scene.world.feet == Vector2(x,88),"shore arrival keeps lane")
+		walk_through(scene.world.feet,"move_up","farm")
+		check.call(scene.world.feet == Vector2(x,208),"shore returns along the same lane")
+	walk_through(Vector2(147,208),"move_down","beach")
 	scene.handle(KEY_T)
 	check.call(path.reachable(scene.world,[Route.SHORE,Route.BENCH,Vector2(203,143),Vector2(307,158),Vector2(112,183)]),"shells and workbench reachable")
 	for p: Vector2 in scene.world.shells:
@@ -41,7 +75,7 @@ func exercise(room: Node, check: Callable) -> void:
 			scene.handle(KEY_E)
 			scene.handle(KEY_ENTER)
 			check.call(scene.game.state == saved,"continue from title")
-		visit(Route.SHORE,"farm")
+		walk_through(Vector2(142,88),"move_up","farm")
 		visit(Route.CAVE,"mine")
 		check.call(path.reachable(scene.world,[Route.LADDER,Route.CRYSTAL,Route.FOE,Vector2(190,158)]),"mine reachable")
 		scene.handle(KEY_F5)

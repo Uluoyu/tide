@@ -55,7 +55,7 @@ func _init(number: int) -> void:
 	match index:
 		1:
 			_place(HOUSE, Vector2(145,128), Rect2(-56,-53,112,54))
-			for p: Vector2 in [Vector2(37,102), Vector2(65,84), Vector2(263,68), Vector2(323,73), Vector2(313,143), Vector2(362,114), Vector2(42,227), Vector2(343,245)]:
+			for p: Vector2 in [Vector2(37,102), Vector2(65,84), Vector2(263,68), Vector2(323,73), Vector2(313,143), Vector2(362,114), Vector2(42,270), Vector2(343,245)]:
 				_place(TREE,p,Rect2(-8,-14,17,18))
 			barriers.assign([Rect2(12,199,100,10),Rect2(170,210,187,9),Rect2(210,82,139,10),Rect2(16,121,53,9)])
 		2:
