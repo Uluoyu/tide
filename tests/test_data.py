@@ -24,6 +24,9 @@ class ConfigTest(unittest.TestCase):
     def test_day_data(self):
         from tools.validate_data import ROOT, validate_day
         for path, invalid in [('species.pebblet.catch_rate', 256),
+                              ('lineages.pebblet', ['pebblet', 'brocade_lion', 'pebblet']),
+                              ('lineages.tide_bubble', ['tide_bubble', 'unknown', 'rain_dragon']),
+                              ('species.gate_koi.frame', 0), ('crystal_costs', [0, 2]),
                               ('species.tide_bubble.moves', ['unknown', 'bubble']),
                               ('recipe.materials.shell', 4), ('battle.minutes', False),
                               ('moves.ripple.type', 'missing'), ('cost.hoe', 0)]:

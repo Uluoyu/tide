@@ -6,6 +6,7 @@ const Battle = preload("res://scenes/battle/DayBattle.gd")
 const HUD = preload("res://scenes/ui/DayHUD.gd")
 const P = Manager.Simulation.State.Places
 const ERRORS = {"recipe_locked":"先找家门口的芸姨学习制贝。","materials":"需要 3 枚贝壳和 1 枚潮汐结晶。",
+	"rest_first":"伙伴昏迷了，先回家睡一觉。","final_form":"已是最终形态。","need_crystal":"结晶不足，矿洞入口每天能采一枚。",
 	"full":"背包或潮灵贝页已满，物品未扣除。","party_full":"队伍已满，未消耗潮灵贝。",
 	"need_partner":"先找芸姨领伙伴。你仍可以采矿。","need_aid":"请回家睡觉或找芸姨急救。",
 	"no_capsule":"没有潮灵贝，可逃走补给。","no_seed":"豆种用完了，去找芸姨帮忙吧。","protected":"无法捕捉该潮灵。"}
@@ -26,6 +27,7 @@ var conversation: String = ""
 var summary: Dictionary = {}
 var saved: bool = false
 var pending_day: bool = false
+var partner: int = 0
 
 func _ready() -> void:
 	game = Manager.new(randi() if world_seed < 0 else world_seed,save_dir)
@@ -77,6 +79,7 @@ func _start(load_save: bool) -> void:
 		game.state = game.sim.initial(randi() if world_seed < 0 else world_seed)
 		_notify("向右走找芸姨，或先去豆田翻土。")
 	mode = "play"
+	partner = game.state.preferred
 	elapsed = 0
 	pending_day = false
 	_show_world()
@@ -127,7 +130,8 @@ func handle(key: Key) -> void:
 			elif key == KEY_ESCAPE:
 				mode = "pause"
 			elif key in [KEY_B,KEY_TAB]:
-				mode = "bag"
+				timeout = 0
+				mode = "bag" if key == KEY_B else "team"
 			elif key == KEY_F5:
 				_save()
 			elif key == KEY_T and game.state.map == "beach":
@@ -147,9 +151,21 @@ func handle(key: Key) -> void:
 				mode = "pause"
 		"bag","team":
 			if key == KEY_TAB:
+				timeout = 0
 				mode = "team" if mode == "bag" else "bag"
-			elif confirm or key in [KEY_B,KEY_ESCAPE]:
+			elif key in [KEY_B,KEY_ESCAPE] or (mode == "bag" and confirm):
 				mode = "play"
+				timeout = 0
+			elif mode == "team" and not game.state.party.is_empty():
+				_team_input(key,confirm)
+		"evolve":
+			if key == KEY_ESCAPE:
+				mode = "team"
+			elif confirm:
+				_partner_action("evolve")
+		"evolved":
+			if confirm or key == KEY_ESCAPE:
+				mode = "team"
 		"summary":
 			if confirm or key == KEY_ESCAPE:
 				mode = "play"
@@ -160,6 +176,32 @@ func handle(key: Key) -> void:
 				var action: String = conversation if mode == "talk" else mode
 				mode = "play"
 				commit(action)
+
+func _team_input(key: Key, confirm: bool) -> void:
+	timeout = 0
+	var s: Dictionary = game.state
+	if key in [KEY_UP,KEY_W,KEY_DOWN,KEY_S]:
+		partner = posmod(partner + (-1 if key in [KEY_UP,KEY_W] else 1),s.party.size())
+	elif key == KEY_F:
+		_partner_action("set_lead")
+	elif confirm:
+		var error: String = game.sim.day.partner_error(s,"evolve",partner)
+		if error.is_empty():
+			mode = "evolve"
+		else:
+			_notify(ERRORS.get(error,"暂时无法操作。"))
+
+func _partner_action(action: String) -> void:
+	var result: Dictionary = game.dispatch({"type":action,"index":partner,"position":world.feet})
+	mode = "team"
+	if not result.error.is_empty():
+		_notify(ERRORS.get(result.error,"暂时无法操作。"))
+		return
+	world.sync(game.state)
+	if action == "evolve":
+		mode = "evolved"
+	else:
+		_notify("已设为首发伙伴。")
 
 func _wait_tide() -> void:
 	var s: Dictionary = game.state
@@ -177,7 +219,7 @@ func _interact() -> void:
 	var action: String = world.target()
 	timeout = 0
 	match action:
-		"teach","remember","aid","hint","chat","seed_help":
+		"teach","remember","remember_evolution","aid","hint","chat","seed_help":
 			conversation = action
 			mode = "talk"
 		"craft","sleep": mode = action
@@ -223,7 +265,9 @@ func commit(action: String, minutes: int = 0) -> void:
 	_resume()
 	if mode == "summary":
 		return
-	if "rescued" in events:
+	if action == "teach":
+		_notify("朱点鲤归队！按 Tab 查看伙伴和进化条件。")
+	elif "rescued" in events:
 		_notify("涨潮了，已回岸。" + ("贝壳 −1" if before.bag.shell > s.bag.shell else "物品没有损失。"))
 	elif action in NOTICES or action == "pick":
 		var msg: String = NOTICES.get(action,"潮汐结晶 +1" if s.bag.tide_crystal > before.bag.tide_crystal else "铜矿 +1")

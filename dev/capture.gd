@@ -121,8 +121,10 @@ func _day(world_seed: int) -> bool:
 		Vector2(310,151),KEY_E,"battle",KEY_E,KEY_SPACE,"attack",KEY_Q,KEY_SPACE,"throw"]
 	if world_seed == 42:
 		steps.append_array([KEY_E,Vector2(67,157),KEY_E,Vector2(168,169),KEY_E,"memory",KEY_E,
-			KEY_B,KEY_TAB,"team",KEY_B,{"advance":650},"night",Vector2(147,140),KEY_E,"home",
-			Vector2(176,120),KEY_E,"sleep",KEY_E,"summary",KEY_E,"morning"])
+			KEY_B,KEY_TAB,"team",KEY_DOWN,"lion",KEY_E,"evolution",KEY_E,"evolved",KEY_E,KEY_F,KEY_B,
+			{"advance":650},"night",Vector2(147,140),KEY_E,"home",
+			Vector2(176,120),KEY_E,"sleep",KEY_E,"summary",KEY_E,"morning",
+			Vector2(240,195),KEY_E,Vector2(355,175),KEY_E,Vector2(310,151),KEY_E,"lion_battle"])
 	for step: Variant in steps:
 		match typeof(step):
 			TYPE_VECTOR2: scene.world.feet = step

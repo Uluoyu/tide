@@ -8,8 +8,7 @@ func _init(config: Dictionary) -> void:
 	data = config
 
 func stat(species: String, key: String) -> int:
-	var level: int = int(data.battle.level)
-	return floori(data.species[species][key] * 2.0 * level / 100.0) + (level + 10 if key == "hp" else 5)
+	return State.stat(species,key)
 
 func recruit(s: Dictionary, species: String, hp: int) -> String:
 	var uid: String = "c_%06d" % (s.party.size()+1)
@@ -18,6 +17,8 @@ func recruit(s: Dictionary, species: String, hp: int) -> String:
 	return uid
 
 static func lead(s: Dictionary) -> int:
+	if not s.party.is_empty() and s.party[s.preferred].hp > 0:
+		return s.preferred
 	for i: int in s.party.size():
 		if s.party[i].hp > 0:
 			return i

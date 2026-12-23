@@ -64,6 +64,15 @@ def validate_day(data):
         raise ValueError('unexpected recipe ingredient')
     if data['recipe']['materials']['shell'] > 3 or data['recipe']['materials']['tide_crystal'] > 1:
         raise ValueError('tutorial does not supply enough ingredients')
+    seen = set()
+    for base, chain in data['lineages'].items():
+        if base != chain[0] or len(set(chain)) != len(chain) or seen.intersection(chain):
+            raise ValueError('invalid or repeated evolution stage')
+        seen.update(chain)
+    if seen != data['species'].keys():
+        raise ValueError('unknown or missing evolution stage')
+    if sorted(p['frame'] for p in data['species'].values()) != list(range(6)):
+        raise ValueError('invalid portrait frames')
     for profile in data['species'].values():
         if set(profile['moves']) - data['moves'].keys() or profile['type'] not in data['types']:
             raise ValueError('unknown move or species type')

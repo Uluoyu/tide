@@ -62,6 +62,9 @@ func step(state: Dictionary, command: Dictionary) -> Dictionary:
 		error = day.combat.turn(s,action,events)
 		if error.is_empty():
 			_advance(s,int(day.rules.battle.minutes),events)
+	elif action in ["evolve","set_lead"]:
+		error = day.manage_partner(s,action,command.get("index"))
+		events.append(action)
 	elif action == "advance":
 		var amount: Variant = command.get("minutes")
 		if typeof(amount) != TYPE_INT or amount <= 0 or amount > State.DAY_END:

@@ -1,6 +1,5 @@
 extends "res://scenes/battle/BattleSample.gd"
 
-const Pebble = preload("res://assets/art/day/pebblet.png")
 const Combat = preload("res://src/simulation/Battle.gd")
 var combat: Combat
 var pet: Dictionary
@@ -11,7 +10,7 @@ func sync(s: Dictionary) -> void:
 	if not s.battle.is_empty():
 		pet = s.party[s.battle.active]
 		hp = s.battle.hp
-		species = int(pet.species == Combat.FOE)
+		species = int(combat.data.species[pet.species].type == "rock")
 	capsules = s.bag.shell_capsule
 
 func present(before: Dictionary, s: Dictionary, action: String, events: Array) -> void:
@@ -28,9 +27,9 @@ func present(before: Dictionary, s: Dictionary, action: String, events: Array) -
 	progress = 0
 	message = "对方 −%d   我方 −%d" % [before.battle.hp-hp,lost]
 	if captured:
-		message = "石砾仔加入了队伍！"
+		message = combat.data.species[Combat.FOE].name + "加入了队伍！"
 	elif "won" in events:
-		message = "击倒了石砾仔！"
+		message = "击倒了" + combat.data.species[Combat.FOE].name + "！"
 	elif "escaped" in events:
 		message = "脱离战斗，已安全撤离"
 	elif "missed" in events:
@@ -43,23 +42,22 @@ func present(before: Dictionary, s: Dictionary, action: String, events: Array) -
 		message = "队伍全员昏迷…"
 	queue_redraw()
 
-func _portrait(who: int, at: Vector2, back: bool, blink: bool = false) -> void:
-	if who == 0:
-		super(who,at,back,blink)
-		return
+func _portrait(_who: int, at: Vector2, back: bool, blink: bool = false) -> void:
+	var kind: String = pet.species if back else Combat.FOE
 	var p: Vector2 = at.round()
 	draw_rect(Rect2(p.x-24,p.y-3,48,6),Color("63364d62"))
-	draw_texture_rect_region(Pebble,Rect2(p-Vector2(40,75),Vector2(80,80)),Rect2(80 if back else 0,0,80,80),Color(1.8,1.8,1.8) if blink else Color.WHITE)
+	draw_spirit(combat.data.species[kind].frame,p,back,Color(1.8,1.8,1.8) if blink else Color.WHITE)
 
 func _health(x: int, y: int, kind: String, value: int, ally: bool) -> void:
 	var top: int = combat.stat(kind,"hp")
 	panel(Rect2(x,y,148,49))
-	diamond(Vector2(x+12,y+14),5,AQUA if kind == "tide_bubble" else GOLD)
+	var tide: bool = combat.data.species[kind].type == "tide"
+	diamond(Vector2(x+12,y+14),5,AQUA if tide else GOLD)
 	text_at(x+22,y+18,("" if ally else "野生 ")+combat.data.species[kind].name)
 	text_at(x+109,y+18,"Lv. %d" % combat.data.battle.level,GOLD,11)
 	draw_rect(Rect2(x+10,y+25,128,5),Color("455062"))
 	draw_rect(Rect2(x+10,y+25,floori(128.0*value/top),5),AQUA if value*3 > top else GOLD)
-	text_at(x+10,y+43,"潮系" if kind == "tide_bubble" else "岩系",MUTED,10)
+	text_at(x+10,y+43,"潮系" if tide else "岩系",MUTED,10)
 	text_at(x+76,y+43,"HP %02d / %02d" % [value,top],CREAM,10)
 
 func _draw() -> void:

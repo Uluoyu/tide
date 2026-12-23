@@ -1,7 +1,7 @@
 {
   "$schema":"https://json-schema.org/draft/2020-12/schema",
   "type":"object",
-  "required":["items","recipe","crop","cost","passout","battle","types","species","moves"],
+  "required":["items","recipe","crop","cost","passout","battle","types","species","moves","lineages","crystal_costs"],
   "properties":{
     "items":{"type":"object","required":["shell","tide_crystal","copper","bean","seed","shell_capsule"],"additionalProperties":{"type":"string","minLength":1}},
     "recipe":{"type":"object","required":["materials","result"],"properties":{
@@ -17,9 +17,12 @@
       "stab":{"type":"number","minimum":1},"critical_multiplier":{"type":"number","minimum":1}
     }},
     "types":{"type":"object","required":["tide","rock"],"additionalProperties":{"type":"object","additionalProperties":{"type":"number","minimum":0}}},
+    "lineages":{"type":"object","required":["tide_bubble","pebblet"],"additionalProperties":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"string","minLength":1}}},
+    "crystal_costs":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"integer","minimum":1,"maximum":99}},
     "species":{"type":"object","required":["tide_bubble","pebblet"],"additionalProperties":{
-      "type":"object","required":["name","type","hp","atk","def","spd","moves","catch_rate"],
-      "properties":{"name":{"type":"string","minLength":1},"type":{"type":"string"},"moves":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"string"}},"catch_rate":{"type":"integer","minimum":0,"maximum":255}},
+      "type":"object","required":["name","type","hp","atk","def","spd","moves","catch_rate","frame","entry"],
+      "properties":{"name":{"type":"string","minLength":1},"type":{"type":"string"},"moves":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"string"}},"catch_rate":{"type":"integer","minimum":0,"maximum":255},
+        "entry":{"type":"string","minLength":1},"frame":{"type":"integer","minimum":0,"maximum":5}},
       "additionalProperties":{"type":"integer","minimum":1}
     }},
     "moves":{"type":"object","additionalProperties":{"type":"object","required":["name","type","power"],"properties":{"name":{"type":"string","minLength":1},"type":{"type":"string"},"power":{"type":"integer","minimum":1}}}}

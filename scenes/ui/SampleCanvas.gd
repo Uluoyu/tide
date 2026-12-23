@@ -9,6 +9,7 @@ const AQUA: Color = Color("88edcf")
 const DARK: Color = Color("162c42")
 const MUTED: Color = Color("bfd5d7")
 const FIELD: Texture2D = preload("res://assets/art/studies/field.png")
+const SPIRITS = preload("res://assets/art/day/spirits.png")
 var index: int
 var seconds: float = 0.0
 
@@ -36,6 +37,11 @@ func draw_field_creature(species: int, point: Vector2, back: bool, scale_up: int
 	var src: Rect2 = Rect2(32 if back else 0, species*32, 32, 32)
 	var target: Rect2 = Rect2(point - Vector2(16,28)*scale_up, Vector2(32,32)*scale_up)
 	draw_texture_rect_region(FIELD, target, src)
+
+func draw_spirit(frame: int, feet: Vector2, back: bool = false, tint: Color = Color.WHITE, size: int = 80) -> void:
+	var src: Rect2 = Rect2(80 if back else 0,frame*80,80,80)
+	var area: Rect2 = Rect2((feet-Vector2(40,75)*size/80.0).round(),Vector2(size,size))
+	draw_texture_rect_region(SPIRITS,area,src,tint)
 
 func nav_strip() -> void:
 	panel(Rect2(8,239,464,24))

@@ -26,6 +26,8 @@ func dialogue(s: Dictionary) -> String:
 		return "aid"
 	if not s.first_catch.is_empty() and not s.answered:
 		return "remember"
+	if s.answered and not s.evolution_seen and s.party[1].uid == s.first_catch.creature_uid and s.party[1].species != "pebblet":
+		return "remember_evolution"
 	if s.bag.seed == 0 and not s.crop.planted:
 		return "seed_help"
 	if s.first_catch.is_empty() and s.bag.shell_capsule == 0 and not s.today.hint:
@@ -42,9 +44,42 @@ func _talk(s: Dictionary, action: String) -> String:
 			s.bag.tide_crystal += 1
 			combat.recruit(s,"tide_bubble",combat.stat("tide_bubble","hp"))
 		"seed_help": s.bag.seed = 1
-		"aid": s.party[0].hp = 1
+		"aid": s.party[s.preferred].hp = 1
 		"remember": s.answered = true
+		"remember_evolution": s.evolution_seen = true
 		"hint": s.today.hint = true
+	return ""
+
+func partner_error(s: Dictionary, action: String, index: Variant) -> String:
+	if typeof(index) != TYPE_INT or index < 0 or index >= s.party.size():
+		return "invalid_partner"
+	var pet: Dictionary = s.party[index]
+	if pet.hp == 0:
+		return "rest_first"
+	if action == "set_lead":
+		return ""
+	var chain: Array = State.lineage(index)
+	var stage: int = chain.find(pet.species)
+	if stage < 0 or stage == chain.size()-1:
+		return "final_form"
+	return "need_crystal" if s.bag.tide_crystal < rules.crystal_costs[stage] else ""
+
+func manage_partner(s: Dictionary, action: String, index: Variant) -> String:
+	var error: String = partner_error(s,action,index)
+	if not error.is_empty():
+		return error
+	if action == "set_lead":
+		s.preferred = index
+		return ""
+	var pet: Dictionary = s.party[index]
+	var chain: Array = State.lineage(index)
+	var stage: int = chain.find(pet.species)
+	s.bag.tide_crystal -= int(rules.crystal_costs[stage])
+	pet.species = chain[stage+1]
+	var new_max: int = combat.stat(pet.species,"hp")
+	pet.hp += new_max - pet.max_hp
+	pet.max_hp = new_max
+	s.dex[pet.species] = 2
 	return ""
 
 func _garden(s: Dictionary, action: String) -> String:
@@ -93,7 +128,7 @@ func perform(s: Dictionary, action: String, pos: Vector2, low_index: int) -> Str
 			if action == "sleep" and Places.near(pos,Places.BED):
 				return ""
 		"farm":
-			if action in ["teach","aid","remember","hint","chat","seed_help"] and Places.near(pos,Places.YUN):
+			if action in ["teach","aid","remember","remember_evolution","hint","chat","seed_help"] and Places.near(pos,Places.YUN):
 				return _talk(s,action)
 			if action in ["hoe","sow","water","harvest"] and Places.near(pos,Places.FIELD):
 				return _garden(s,action)

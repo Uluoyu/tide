@@ -2,7 +2,6 @@ extends "res://scenes/world/WorldSample.gd"
 
 const P = Manager.Simulation.State.Places
 const HOME = preload("res://assets/art/day/home.png")
-const PEBBLE = preload("res://assets/art/day/pebblet.png")
 const MAPS = {"farm":1,"beach":2,"mine_01":4,"home":0}
 var s: Dictionary
 
@@ -110,7 +109,7 @@ func _draw() -> void:
 			if not mined.has(P.CRYSTAL):
 				_tag(Vector2(136,165),"结晶",AQUA)
 			if not s.today.wild_gone:
-				_tag(Vector2(336,112),"石砾仔")
+				_tag(Vector2(336,112),sim.day.rules.species.pebblet.name)
 
 func _garden() -> void:
 	if feet.y >= P.YUN.y:
@@ -170,4 +169,4 @@ func _cave() -> void:
 			diamond(p+off-Vector2.ONE,4,AQUA if i == P.CRYSTAL else GOLD)
 	if not s.today.wild_gone:
 		var pos: Vector2 = P.FOE+Vector2(roundi(4*sin(seconds*1.4)),roundi(2*sin(seconds*3)))
-		draw_texture_rect_region(PEBBLE,Rect2(pos-Vector2(20,37),Vector2(40,40)),Rect2(0,0,80,80))
+		draw_spirit(sim.day.rules.species.pebblet.frame,pos,false,Color.WHITE,40)

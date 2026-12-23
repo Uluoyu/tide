@@ -6,14 +6,33 @@
   "passout": {"wiped":500,"late":1000},
   "battle": {"minutes":1,"level":5,"critical":0.0625,"stab":1.5,"critical_multiplier":1.5,"min_roll":0.85},
   "types": {"tide":{"rock":2},"rock":{"tide":0.5,"rock":0.5}},
+  "lineages": {
+    "tide_bubble":["tide_bubble","gate_koi","rain_dragon"],
+    "pebblet":["pebblet","brocade_lion","sea_guardian"]
+  },
+  "crystal_costs":[1,2],
   "species": {
-    "tide_bubble":{"name":"潮泡","type":"tide","hp":55,"atk":50,"def":48,"spd":55,"moves":["ripple","bubble"],"catch_rate":0},
-    "pebblet":{"name":"石砾仔","type":"rock","hp":45,"atk":55,"def":60,"spd":30,"moves":["chip","rockfall"],"catch_rate":190}
+    "tide_bubble":{"name":"朱点鲤","type":"tide","frame":0,"hp":55,"atk":50,"def":48,"spd":55,"moves":["ripple","bubble"],"catch_rate":0,
+      "entry":"额上天生一点朱砂。每逢涨潮，它就朝着浪尖起跳。"},
+    "gate_koi":{"name":"跃门鲤","type":"tide","frame":1,"hp":82,"atk":74,"def":65,"spd":80,"moves":["ripple","leap"],"catch_rate":0,
+      "entry":"跃过石拱桥的那一夜，朱印两侧冒出了金角。"},
+    "rain_dragon":{"name":"行雨龙","type":"tide","frame":2,"hp":118,"atk":103,"def":87,"spd":110,"moves":["ripple","rain"],"catch_rate":0,
+      "entry":"长须一抖，海雾便化作春雨。尾梢还留着一片鲤鳍。"},
+    "pebblet":{"name":"石狮仔","type":"rock","frame":3,"hp":45,"atk":55,"def":60,"spd":30,"moves":["chip","rockfall"],"catch_rate":190,
+      "entry":"爱蹲在矿洞口装石雕，听见铜铃响就忍不住竖起耳朵。"},
+    "brocade_lion":{"name":"绣球狮","type":"rock","frame":4,"hp":85,"atk":77,"def":98,"spd":45,"moves":["chip","brocade"],"catch_rate":0,
+      "entry":"把渔网里的红绳编成绣球，夜夜踢着它巡过长堤。"},
+    "sea_guardian":{"name":"镇海狮","type":"rock","frame":5,"hp":130,"atk":107,"def":135,"spd":60,"moves":["chip","roar"],"catch_rate":0,
+      "entry":"石鬃卷成层层浪纹。风暴来时，它守在堤头一声长啸。"}
   },
   "moves": {
     "ripple":{"name":"浪花","type":"tide","power":12},
     "bubble":{"name":"泡沫弹","type":"tide","power":36},
     "chip":{"name":"碎岩","type":"rock","power":30},
-    "rockfall":{"name":"落石","type":"rock","power":50}
+    "rockfall":{"name":"落石","type":"rock","power":50},
+    "leap":{"name":"跃龙门","type":"tide","power":45},
+    "rain":{"name":"唤雨诀","type":"tide","power":58},
+    "brocade":{"name":"滚绣球","type":"rock","power":65},
+    "roar":{"name":"镇海吼","type":"rock","power":85}
   }
 }

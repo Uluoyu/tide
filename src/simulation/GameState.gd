@@ -1,7 +1,8 @@
 extends RefCounted
 
 const Places = preload("res://src/simulation/Places.gd")
-const VERSION: int = 2
+const Registry = preload("res://autoload/DataRegistry.gd")
+const VERSION: int = 3
 const DAY_END: int = 1200
 const SPAWN: Vector2 = Vector2(226,154) # Legacy pier
 const MAX_PARTY: int = 6
@@ -12,6 +13,12 @@ static func daily() -> Dictionary:
 	return {"shells":0,"rescued":0,"mined":0,"wild_gone":false,"hint":false,
 		"fresh":0,"harvest":0,"crafted":0,"caught":false}
 
+static func _empty_dex() -> Dictionary:
+	var dex: Dictionary = {}
+	for kind: String in Registry.day_rules().species:
+		dex[kind] = 0
+	return dex
+
 static func create(seed_value: int) -> Dictionary:
 	var start: Vector2 = Places.ENTRANCES.farm
 	return {
@@ -21,8 +28,17 @@ static func create(seed_value: int) -> Dictionary:
 		"bag":{"shell":0,"tide_crystal":0,"copper":0,"seed":3,"bean":0,"shell_capsule":0},
 		"crop":{"tilled":false,"planted":false,"wet":false,"age":0},
 		"today":daily(),"old_shell":false,"recipe":false,"party":[],"battle":{},"turns":0,
-		"dex":{"tide_bubble":0,"pebblet":0},"first_catch":{},"answered":false,
+		"dex":_empty_dex(),"first_catch":{},"answered":false,"preferred":0,"evolution_seen":false,
 	}
+
+static func lineage(index: int) -> Array:
+	var families: Dictionary = Registry.day_rules().lineages
+	return families.tide_bubble if index == 0 else families.pebblet
+
+static func stat(kind: String, key: String) -> int:
+	var rules: Dictionary = Registry.day_rules()
+	var level: int = int(rules.battle.level)
+	return floori(rules.species[kind][key] * 2.0 * level / 100.0) + (level + 10 if key == "hp" else 5)
 
 static func fits(bag: Dictionary) -> bool:
 	var slots: int = 0
@@ -62,7 +78,7 @@ static func _fill(target: Dictionary, raw: Dictionary) -> bool:
 					if not member is Dictionary or not _fill(pet,member) or pet.hp > pet.max_hp or pet.max_hp < 1:
 						return false
 					var i: int = target[key].size()
-					if pet.uid != "c_%06d" % (i+1) or pet.species != ("tide_bubble" if i == 0 else "pebblet"):
+					if pet.uid != "c_%06d" % (i+1) or pet.species not in lineage(i) or pet.max_hp != stat(pet.species,"hp"):
 						return false
 					target[key].append(pet)
 			_:
@@ -81,6 +97,14 @@ static func decode(raw: Variant) -> Dictionary:
 			return {}
 		s.merge(legacy,true)
 	else:
+		if raw.save_version == 2:
+			if not raw.get("dex") is Dictionary or raw.dex.size() != 2 or not raw.dex.has_all(["tide_bubble","pebblet"]):
+				return {}
+			raw = raw.duplicate(true)
+			raw.dex.merge(s.dex)
+			raw.preferred = 0
+			raw.evolution_seen = false
+			raw.save_version = VERSION
 		if raw.get("first_catch") is Dictionary and not raw.first_catch.is_empty():
 			s.first_catch = {"id":"","day":0,"species":"","creature_uid":"","location":"","importance":""}
 		if not _fill(s,raw) or s.save_version != VERSION:
@@ -93,9 +117,20 @@ static func decode(raw: Variant) -> Dictionary:
 		return {}
 	if (s.crop.planted and not s.crop.tilled) or (not s.crop.planted and (s.crop.wet or s.crop.age > 0)):
 		return {}
-	if s.old_shell != s.recipe or s.recipe != (s.party.size() > 0) or s.dex.tide_bubble != (2 if s.recipe else 0):
+	if s.old_shell != s.recipe or s.recipe != (s.party.size() > 0) or s.preferred >= maxi(1,s.party.size()):
 		return {}
-	if s.dex.pebblet > 2 or (s.dex.pebblet == 2) != (s.party.size() > 1):
+	# No release or storage yet. Each owned stage implies all its predecessors.
+	var expected: Dictionary = _empty_dex()
+	if s.dex.pebblet == 1 and s.recipe:
+		expected.pebblet = 1
+	for i: int in s.party.size():
+		for kind: String in lineage(i):
+			expected[kind] = 2
+			if kind == s.party[i].species:
+				break
+	if s.dex != expected:
+		return {}
+	if s.evolution_seen and (not s.answered or s.party.size() < 2 or s.party[1].species == "pebblet"):
 		return {}
 	var fact: Dictionary = s.first_catch
 	if fact.is_empty():

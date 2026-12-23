@@ -168,3 +168,64 @@ func exercise(check: Callable) -> void:
 	var bad: Dictionary = game.state.duplicate(true)
 	bad.bag.shell = 1.5
 	verify.call(Manager.Simulation.State.decode(bad).is_empty(),"fractional inventory rejected")
+	_evolution()
+
+func _evolution() -> void:
+	route(42)
+	var evolve: Dictionary = {"type":"evolve","index":0}
+	var before: Dictionary = game.state
+	verify.call(game.dispatch(evolve).error == "in_battle" and game.state == before,"no evolution during battle")
+	act("attack")
+	act("throw")
+	act("ladder",LADDER)
+	act("remember",YUN)
+	var legacy: Dictionary = game.state.duplicate(true)
+	legacy.save_version = 2
+	legacy.dex = {"tide_bubble":2,"pebblet":2}
+	legacy.erase("evolution_seen")
+	legacy.erase("preferred")
+	verify.call(Manager.Simulation.State.decode(legacy) == game.state and legacy.save_version == 2,"v2 party and dex migration")
+	var fact: Dictionary = game.state.first_catch.duplicate()
+	before = game.state
+	verify.call(game.dispatch(evolve).error == "need_crystal" and game.state == before,"no partial evolution")
+	for invalid: Variant in [-1,2,0.5,"0",null]:
+		verify.call(game.dispatch({"type":"evolve","index":invalid}).error == "invalid_partner","invalid partner rejected")
+	game.sim.day.combat.recruit(game.state,"pebblet",19)
+	game.state.bag.tide_crystal = 7
+	verify.call(game.dispatch({"type":"evolve","index":2}).error == "" and game.sim.day.dialogue(game.state) != "remember_evolution","other lion does not trigger first-catch memory")
+	game.state.party[2].hp = 0
+	verify.call(game.dispatch({"type":"evolve","index":2}).error == "rest_first","cannot evolve fainted partner")
+	for i: int in 2:
+		evolve.index = i
+		var old: Dictionary = game.state.party[i]
+		var chain: Array = Manager.Simulation.State.lineage(i)
+		for stage: int in [1,2]:
+			before = game.state
+			var result: Dictionary = game.dispatch(evolve)
+			var pet: Dictionary = game.state.party[i]
+			verify.call(result.events == ["evolve"] and pet.species == chain[stage] and pet.uid == old.uid,"evolved in place")
+			verify.call(pet.max_hp > before.party[i].max_hp and pet.max_hp-pet.hp == old.max_hp-old.hp,"preserve missing health")
+			verify.call(before.bag.tide_crystal-game.state.bag.tide_crystal == stage and game.state.dex[pet.species] == 2,"cost and registration")
+			verify.call(game.store.write(game.state) == OK and game.restore() and game.state == result.state,"evolved party round trip")
+		verify.call(game.dispatch(evolve).error == "final_form","final form cannot evolve again")
+	verify.call(game.state.bag.tide_crystal == 0 and game.state.dex.values().count(2) == 6,"both chains complete")
+	act("remember_evolution",YUN)
+	reject("remember_evolution",YUN,"unavailable")
+	verify.call(game.state.first_catch == fact,"first-catch history survives evolution")
+	var bad: Dictionary = game.state.duplicate(true)
+	bad.dex.gate_koi = 0
+	verify.call(Manager.Simulation.State.decode(bad).is_empty(),"missing intermediate form rejected")
+	bad = game.state.duplicate(true)
+	bad.party[0].species = "sea_guardian"
+	bad.party[0].max_hp = bad.party[1].max_hp
+	verify.call(Manager.Simulation.State.decode(bad).is_empty(),"wrong lineage rejected")
+	verify.call(game.dispatch({"type":"set_lead","index":1}).error == "","choose lion as lead")
+	act("home",DOOR)
+	act("sleep",BED)
+	verify.call(game.store.write(game.state) == OK and game.restore() and game.state.preferred == 1 and game.state.evolution_seen,"lead and memory saved")
+	act("outside",OUT)
+	act("mine",CAVE)
+	act("encounter",FOE)
+	verify.call(game.state.battle.active == 1,"preferred partner leads")
+	act("strong")
+	verify.call(game.state.battle.is_empty() or game.state.battle.hp < 19,"evolved attack damages foe")
