@@ -2,8 +2,11 @@ extends "res://scenes/world/WorldSample.gd"
 
 const P = Manager.Simulation.State.Places
 const HOME = preload("res://assets/art/day/home.png")
-const MAPS = {"farm":1,"beach":2,"mine_01":4,"home":0}
+const Mine = Manager.Simulation.Day.Mine
+const State = Manager.Simulation.State
+const MAPS = {"town":3,"farm":1,"beach":2,"mine_01":4,"home":0}
 var s: Dictionary
+var room: Dictionary
 
 func _ready() -> void:
 	super()
@@ -11,6 +14,8 @@ func _ready() -> void:
 
 func sync(state: Dictionary) -> void:
 	s = state
+	if index == 4:
+		room = Mine.layout(s)
 	feet = Vector2(s.x,s.y)
 	minute = s.minute
 	var phase: int = sim.window_index(s)
@@ -20,7 +25,7 @@ func sync(state: Dictionary) -> void:
 	for i: int in 3:
 		if s.today.shells & (1 << (3*phase+i)):
 			picked.append(i)
-		if s.today.mined & (1 << i):
+		if Mine.mined(s,i):
 			mined.append(i)
 	if not can_walk(feet.round()):
 		feet = P.ENTRANCES[s.map]
@@ -40,7 +45,17 @@ func update_world(delta: float, moving: bool) -> void:
 func can_walk(p: Vector2) -> bool:
 	if index == 0:
 		return Rect2(100,111,280,96).has_point(p) and not Rect2(106,110,65,42).has_point(p) and not (p.y > 165 and (p.x < 138 or p.x > 341))
-	if index == 1 and (p.distance_to(P.YUN) < 16 or Rect2(335,139,40,26).has_point(p)):
+	if index == 4:
+		if not WALK_AREA[4].has_point(p):
+			return false
+		for wall: Rect2 in room.walls:
+			if wall.has_point(p):
+				return false
+		for i: int in 3:
+			if i not in mined and p.distance_to(room.rocks[i]) < 12:
+				return false
+		return true
+	if index == 1 and ((P.yun_home(s) and p.distance_to(P.YUN) < 16) or Rect2(335,139,40,26).has_point(p)):
 		return false
 	return super(p)
 
@@ -48,28 +63,54 @@ func target() -> String:
 	var targets: Dictionary = {}
 	match s.map:
 		"farm":
-			targets[P.YUN] = sim.day.dialogue(s)
-			targets[P.FIELD] = sim.day.crop_action(s)
-		"home": targets[P.BED] = "sleep"
+			if P.yun_home(s):
+				targets[P.YUN] = sim.day.dialogue(s)
+			targets[P.SHIP] = "ship"
+			for i: int in P.FIELDS.size():
+				targets[P.FIELDS[i]] = sim.day.crop_action(s,i)
+		"home":
+			targets[P.BED] = "sleep"
+			targets[P.BOX] = "box"
+		"town":
+			targets[P.SHOP] = "shop"
+			targets[P.LAB] = "lab"
+			if not P.yun_home(s):
+				targets[P.resident(s,"yun")] = sim.day.dialogue(s)
+			for id: String in ["man","lin"]:
+				targets[P.resident(s,id)] = id
 		"beach":
 			targets[P.BENCH] = "craft"
 			var shell: int = P.spot(feet,shells)
 			if shell >= 0 and not picked.has(shell) and sim.tide(s) == "low":
 				targets[shells[shell]] = "gather"
-		"mine_01":
-			if not s.today.wild_gone:
-				targets[P.FOE] = "encounter"
-			var rock: int = P.spot(feet,P.ROCKS)
-			if rock >= 0 and not mined.has(rock):
-				targets[P.ROCKS[rock]] = "pick"
+		"mine_01": targets = Mine.targets(s,room)
 	for action: String in P.TRAVEL:
 		if s.map == P.TRAVEL[action][0]:
 			targets[P.TRAVEL[action][1]] = action
 	var nearest: int = P.spot(feet,targets.keys())
 	return targets.values()[nearest] if nearest != -1 else ""
 
+func _actor() -> void:
+	var col: int = WALK[int(stride*10)%4] if stride > 0 else 0
+	var p: Vector2 = feet.round()
+	draw_rect(Rect2(p-Vector2(9,2),Vector2(18,3)),Color("20204166"))
+	draw_player(p,s.look,col,facing)
+	if index == 4:
+		draw_rect(Rect2(p+Vector2(7,-15),Vector2(6,9)),DARK)
+		draw_rect(Rect2(p+Vector2(8,-14),Vector2(4,6)),GOLD)
+
+func _villager() -> void:
+	for x: int in range(202,302,12):
+		var h: int = 83+roundi(8*sin((x-202)*PI/100))
+		draw_line(Vector2(x,h),Vector2(x+12,h),DARK,2)
+		draw_circle(Vector2(x,h+3),3,GOLD)
+	if not P.yun_home(s):
+		_draw_yun(P.resident(s,"yun"))
+	draw_player(P.resident(s,"man"),2)
+	draw_player(P.resident(s,"lin"),3)
+
 func _hud(_ui: Canvas) -> void:
-	pass # One shared HUD is drawn above maps and menus.
+	pass
 
 func _tag(p: Vector2, label: String, accent: Color = GOLD) -> void:
 	var w: int = 12*label.length()+10
@@ -81,10 +122,12 @@ func _draw() -> void:
 		draw_texture(HOME,Vector2.ZERO)
 		_actor()
 		_tag(Vector2(140,72),"睡觉")
+		_chest(P.BOX,AQUA)
+		_tag(Vector2(320,104),"潮灵箱",AQUA)
 		_tag(Vector2(240,224),"出门")
 		return
 	super()
-	if index == 1 and feet.y < P.YUN.y:
+	if index == 1 and P.yun_home(s) and feet.y < P.YUN.y:
 		_draw_yun(P.YUN)
 	if index != 4:
 		var dusk: float = clampf((minute-630)/180.0,0.0,1.0)
@@ -97,23 +140,41 @@ func _draw() -> void:
 	match index:
 		1:
 			_tag(Vector2(145,65),"小屋")
-			_tag(Vector2(190,131),"芸姨",AQUA)
-			_tag(Vector2(237,116),"豆田")
+			if P.yun_home(s):
+				_tag(Vector2(184,133),"芸姨",AQUA)
+			_tag(Vector2(68,150),"灯塔街",AQUA)
+			_tag(Vector2(295,201),"收购箱")
 			_tag(Vector2(142,224),"去浅滩")
 			_tag(Vector2(355,132),"矿洞")
 		2:
 			_tag(Vector2(142,59),"回家园")
 			_tag(Vector2(250,59),"制贝台",AQUA)
+		3:
+			_tag(Vector2(145,95),"研究站",AQUA)
+			_tag(Vector2(347,95),"杂货店")
+			_tag(Vector2(236,224),"回农场")
+			for id: String in ["yun","man","lin"]:
+				if id != "yun" or not P.yun_home(s):
+					_tag(P.resident(s,id)-Vector2(0,31),Manager.Simulation.Day.Town.NAMES[id],AQUA)
 		4:
-			_tag(Vector2(52,100),"回程梯")
-			if not mined.has(P.CRYSTAL):
-				_tag(Vector2(136,165),"结晶",AQUA)
-			if not s.today.wild_gone:
-				_tag(Vector2(336,112),sim.day.rules.species.pebblet.name)
+			_tag(Vector2(45,106),"回程")
+			if s.depth in [1,5]:
+				_tag(Vector2(91,72),"电梯",AQUA)
+			for i: int in 2:
+				if not Mine.gone(s,i):
+					_tag(room.foes[i]-Vector2(0,34),sim.day.rules.species[room.species[i]].name)
+
+func _chest(p: Vector2, tint: Color) -> void:
+	draw_rect(Rect2(p-Vector2(13,18),Vector2(26,19)),DARK)
+	draw_rect(Rect2(p-Vector2(12,16),Vector2(24,15)),Color("ac6643"))
+	draw_rect(Rect2(p-Vector2(12,12),Vector2(24,3)),tint)
+	diamond(p-Vector2(0,7),4,DARK)
+	diamond(p-Vector2(0,7),2,tint)
 
 func _garden() -> void:
-	if feet.y >= P.YUN.y:
+	if P.yun_home(s) and feet.y >= P.YUN.y:
 		_draw_yun(P.YUN)
+	_chest(P.SHIP,GOLD)
 	# Stone arch and timber lintel on the eastern cliff.
 	for i: int in 7:
 		var q: Vector2 = Vector2(355,165)+Vector2(cos(i*PI/6),-sin(i*PI/6))*20
@@ -126,23 +187,28 @@ func _garden() -> void:
 	draw_rect(Rect2(334,143,43,5),Color("d59356"))
 	for i: int in 3:
 		draw_rect(Rect2(345-i,163+i*4,20+2*i,2),MUTED)
-	var p: Vector2 = P.FIELD
-	draw_rect(Rect2(215,133,38,27),Color("80473b"))
-	draw_rect(Rect2(217,134,34,23),Color("754352") if s.crop.wet else Color("c97d4d"))
-	if s.crop.tilled:
+	for plot: int in P.FIELDS.size():
+		_plot(plot)
+
+func _plot(plot: int) -> void:
+	var p: Vector2 = P.FIELDS[plot]
+	var crop: Dictionary = State.field(s,plot)
+	draw_rect(Rect2(p-Vector2(19,16),Vector2(38,27)),Color("80473b"))
+	draw_rect(Rect2(p-Vector2(17,15),Vector2(34,23)),Color("754352") if crop.wet else Color("c97d4d"))
+	if crop.tilled:
 		for i: int in 4:
-			draw_rect(Rect2(219,136+5*i,30,2),Color("914b47"))
-	if s.crop.planted:
+			draw_rect(Rect2(p+Vector2(-15,-13+5*i),Vector2(30,2)),Color("914b47"))
+	if crop.planted:
 		for i: int in range(-1,2):
 			var root: Vector2 = p+Vector2(i*10,2)
-			draw_line(root,root-Vector2(0,5+s.crop.age*4),Color("27503a"),2)
-			for j: int in s.crop.age+1:
+			draw_line(root,root-Vector2(0,5+crop.age*4),Color("27503a"),2)
+			for j: int in crop.age+1:
 				var leaf: Vector2 = root+Vector2(3 if j%2 else -3,-5-j*4)
 				draw_circle(leaf,4,Color("356549"))
 				draw_circle(leaf-Vector2.ONE,3,Color("a9df54"))
-			if sim.day.crop_action(s) == "harvest":
+			if sim.day.crop_action(s,plot) == "harvest":
 				diamond(root-Vector2(0,23),4,GOLD)
-	if s.crop.wet:
+	if crop.wet:
 		diamond(p+Vector2(14,-15),4,AQUA)
 
 func _sea() -> void:
@@ -158,15 +224,34 @@ func _sea() -> void:
 				draw_arc(p,5,0,PI,7,CREAM,2)
 
 func _cave() -> void:
-	for i: int in P.ROCKS.size():
+	for wall: Rect2 in room.walls:
+		draw_rect(wall.grow(1),DARK)
+		draw_rect(wall,Color("5d516a"))
+		draw_rect(Rect2(wall.position,Vector2(wall.size.x,3)),Color("9a8ca1"))
+	if s.depth in [1,5]:
+		_chest(P.LIFT,AQUA if s.repair == 2 else GOLD)
+	if Mine.hits(s) < 3:
+		for j: int in 3-Mine.hits(s):
+			diamond(room.vein+Vector2(9*j-9,0),9,DARK)
+			diamond(room.vein+Vector2(9*j-9,-2),7,Color("ff8356"))
+			diamond(room.vein+Vector2(9*j-9,-4),4,GOLD)
+	for i: int in 3:
+		var p: Vector2 = room.rocks[i]
 		if mined.has(i):
+			if i == room.ladder and s.depth < 5:
+				draw_circle(p,13,DARK)
+				for dx: int in [-6,6]:
+					draw_rect(Rect2(p+Vector2(dx-1,-10),Vector2(3,21)),GOLD)
+				for dy: int in [-7,0,7]:
+					draw_rect(Rect2(p+Vector2(-6,dy),Vector2(12,2)),GOLD)
+				_tag(p-Vector2(0,17),"下层",AQUA)
 			continue
-		var p: Vector2 = P.ROCKS[i]
 		draw_circle(p,13,DARK)
 		draw_circle(p-Vector2(0,2),11,Color("817589"))
 		for off: Vector2 in [Vector2(-6,-3),Vector2(4,-7),Vector2(3,3)]:
 			diamond(p+off,6,Color("2384a5") if i == P.CRYSTAL else Color("b85d45"))
 			diamond(p+off-Vector2.ONE,4,AQUA if i == P.CRYSTAL else GOLD)
-	if not s.today.wild_gone:
-		var pos: Vector2 = P.FOE+Vector2(roundi(4*sin(seconds*1.4)),roundi(2*sin(seconds*3)))
-		draw_spirit(sim.day.rules.species.pebblet.frame,pos,false,Color.WHITE,40)
+	for i: int in 2:
+		if not Mine.gone(s,i):
+			var pos: Vector2 = room.foes[i]+Vector2(roundi(5*sin(seconds*1.4+i)),roundi(2*sin(seconds*3)))
+			draw_spirit(sim.day.rules.species[room.species[i]].frame,pos,false,Color.WHITE,40)

@@ -116,6 +116,8 @@ func exercise(check: Callable) -> void:
 	act("encounter",FOE)
 	for i: int in range(3,7):
 		game.sim.day.combat.recruit(game.state,"pebblet",19)
+	for i: int in Manager.Simulation.State.MAX_BOX:
+		game.sim.day.combat.recruit(game.state,"pebblet",19)
 	reject("throw",FOE,"party_full")
 	route(1)
 	verify.call("missed" in act("throw") and "missed" in act("throw"),"seed 1 misses twice")
@@ -124,7 +126,7 @@ func exercise(check: Callable) -> void:
 		if game.state.battle.is_empty():
 			break
 		act("escape")
-	verify.call(game.state.map == "mine_01" and not game.state.today.wild_gone,"escape preserves encounter")
+	verify.call(game.state.map == "mine_01" and game.state.today.gone == 0,"escape preserves encounter")
 	act("pick",CRYSTAL)
 	act("ladder",LADDER)
 	verify.call(game.store.write(game.state) == OK and game.restore(),"save on surface")
@@ -198,7 +200,7 @@ func _evolution() -> void:
 	for i: int in 2:
 		evolve.index = i
 		var old: Dictionary = game.state.party[i]
-		var chain: Array = Manager.Simulation.State.lineage(i)
+		var chain: Array = Manager.Simulation.State.lineage(old.species)
 		for stage: int in [1,2]:
 			before = game.state
 			var result: Dictionary = game.dispatch(evolve)

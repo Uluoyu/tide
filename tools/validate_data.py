@@ -64,6 +64,13 @@ def validate_day(data):
         raise ValueError('unexpected recipe ingredient')
     if data['recipe']['materials']['shell'] > 3 or data['recipe']['materials']['tide_crystal'] > 1:
         raise ValueError('tutorial does not supply enough ingredients')
+    families = data['lineages']
+    if len(families) != 6 or {name for pair in data['wild'] for name in pair} != families.keys():
+        raise ValueError('all six families need wild encounters')
+    if any(data['species'].get(base, {}).get('catch_rate', 0) == 0 for base in families):
+        raise ValueError('uncatchable base form')
+    if [data['species'].get(k, {}).get('type') for k in data['starters']] != ['tide', 'rock', 'kelp'] or set(data['starters']) - families.keys():
+        raise ValueError('invalid starter')
     seen = set()
     for base, chain in data['lineages'].items():
         if base != chain[0] or len(set(chain)) != len(chain) or seen.intersection(chain):
@@ -71,12 +78,14 @@ def validate_day(data):
         seen.update(chain)
     if seen != data['species'].keys():
         raise ValueError('unknown or missing evolution stage')
-    if sorted(p['frame'] for p in data['species'].values()) != list(range(6)):
+    if sorted(p['frame'] for p in data['species'].values()) != list(range(12)):
         raise ValueError('invalid portrait frames')
     for profile in data['species'].values():
         if set(profile['moves']) - data['moves'].keys() or profile['type'] not in data['types']:
             raise ValueError('unknown move or species type')
     for move in data['moves'].values():
+        if move.get('effect') not in (None, 'sleep', 'burn', 'para', 'guard', 'boost', 'slow', 'weaken'):
+            raise ValueError('unknown move effect')
         if move['type'] not in data['types']:
             raise ValueError('unknown attack type')
     for row in data['types'].values():

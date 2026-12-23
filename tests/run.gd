@@ -23,6 +23,7 @@ func run() -> void:
 		await test_samples()
 		load("res://tests/day.gd").new().exercise(check)
 		await test_game()
+		load("res://tests/week.gd").new().exercise(root,check)
 	print("Smoke: %d checks, %d failed" % [checks, failed])
 	quit(1 if failed > 0 or checks < 20 else 0)
 
@@ -109,6 +110,8 @@ func test_game() -> void:
 	root.add_child(scene)
 	await process_frame
 	check(scene.mode == "title","P2 launches title")
+	scene.handle(KEY_ENTER)
+	check(scene.mode == "create","character selection before new game")
 	scene.handle(KEY_ENTER)
 	check(scene.game.state.map == "farm" and scene.world.can_walk(scene.world.feet),"new game outside cabin")
 	scene.handle(KEY_B)

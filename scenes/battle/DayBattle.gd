@@ -5,12 +5,18 @@ var combat: Combat
 var pet: Dictionary
 var ended: bool = false
 var clock: String
+var foe: Dictionary
+var party: Array
+var choice: int = 0
+var switching: bool = false
 
 func sync(s: Dictionary) -> void:
+	party = s.party
 	if not s.battle.is_empty():
+		foe = s.battle
 		pet = s.party[s.battle.active]
 		hp = s.battle.hp
-		species = int(combat.data.species[pet.species].type == "rock")
+		species = {"rock":1,"kelp":2}.get(combat.data.species[pet.species].type,0)
 	capsules = s.bag.shell_capsule
 
 func present(before: Dictionary, s: Dictionary, action: String, events: Array) -> void:
@@ -27,15 +33,23 @@ func present(before: Dictionary, s: Dictionary, action: String, events: Array) -
 	progress = 0
 	message = "对方 −%d   我方 −%d" % [before.battle.hp-hp,lost]
 	if captured:
-		message = combat.data.species[Combat.FOE].name + "加入了队伍！"
+		message = combat.data.species[foe.species].name + ("已送入潮灵箱！" if "boxed" in events else "加入了队伍！")
 	elif "won" in events:
-		message = "击倒了" + combat.data.species[Combat.FOE].name + "！"
+		message = "获胜！伙伴升级了！" if "level_up" in events else "获胜！获得经验。"
+	elif "fled" in events:
+		message = "野生潮灵逃走了。"
+	elif "switched" in events:
+		message = "换上"+combat.data.species[pet.species].name+"！"
+	elif "skip_para" in events or "skip_sleep" in events:
+		message = "受异常影响，未能行动。"
 	elif "escaped" in events:
 		message = "脱离战斗，已安全撤离"
 	elif "missed" in events:
 		message = "挣脱了！  我方 −%d" % lost
 	elif "blocked" in events:
 		message = "没逃掉！  我方 −%d" % lost
+	if "day_started" in events:
+		message = "夜深了，返回家园。"
 	if "relief" in events:
 		message = "伙伴倒下，下一只接替！"
 	if "wiped" in events:
@@ -43,39 +57,58 @@ func present(before: Dictionary, s: Dictionary, action: String, events: Array) -
 	queue_redraw()
 
 func _portrait(_who: int, at: Vector2, back: bool, blink: bool = false) -> void:
-	var kind: String = pet.species if back else Combat.FOE
+	var kind: String = pet.species if back else foe.species
 	var p: Vector2 = at.round()
 	draw_rect(Rect2(p.x-24,p.y-3,48,6),Color("63364d62"))
 	draw_spirit(combat.data.species[kind].frame,p,back,Color(1.8,1.8,1.8) if blink else Color.WHITE)
 
-func _health(x: int, y: int, kind: String, value: int, ally: bool) -> void:
-	var top: int = combat.stat(kind,"hp")
-	panel(Rect2(x,y,148,49))
-	var tide: bool = combat.data.species[kind].type == "tide"
-	diamond(Vector2(x+12,y+14),5,AQUA if tide else GOLD)
-	text_at(x+22,y+18,("" if ally else "野生 ")+combat.data.species[kind].name)
-	text_at(x+109,y+18,"Lv. %d" % combat.data.battle.level,GOLD,11)
-	draw_rect(Rect2(x+10,y+25,128,5),Color("455062"))
-	draw_rect(Rect2(x+10,y+25,floori(128.0*value/top),5),AQUA if value*3 > top else GOLD)
-	text_at(x+10,y+43,"潮系" if tide else "岩系",MUTED,10)
-	text_at(x+76,y+43,"HP %02d / %02d" % [value,top],CREAM,10)
+func _health(x: int, y: int, member: Dictionary, value: int, ally: bool) -> void:
+	var profile: Dictionary = combat.data.species[member.species]
+	var top: int = member.max_hp
+	panel(Rect2(x,y,152,49))
+	diamond(Vector2(x+11,y+13),4,AQUA if ally else GOLD)
+	text_at(x+20,y+17,("" if ally else "野生 ")+profile.name)
+	text_at(x+110,y+17,"Lv. %d" % member.level,GOLD,11)
+	draw_rect(Rect2(x+10,y+23,132,5),Color("455062"))
+	draw_rect(Rect2(x+10,y+23,floori(132.0*value/top),5),AQUA if value*3 > top else GOLD)
+	text_at(x+10,y+42,Combat.TYPES[profile.type]+"系  "+Combat.STATUS[member.status],GOLD,10)
+	text_at(x+76,y+42,"HP %02d / %02d" % [value,top],CREAM,10)
+	if not ended:
+		var mods: Dictionary = foe.ally if ally else foe.wild
+		if mods != Combat.stages():
+			var baseline: int = y-6 if ally else y+63
+			panel(Rect2(x,baseline-13,152,17))
+			centered(x+76,baseline,"攻 %+d    防 %+d    速 %+d" % [mods.atk,mods.def,mods.spd],AQUA,10)
 
 func _draw() -> void:
 	_arena(1)
-	_health(12,13,Combat.FOE,hp,false)
-	_health(320,141,pet.species,pet.hp,true)
+	_health(12,13,foe,hp,false)
+	_health(316,141,pet,pet.hp,true)
 	panel(Rect2(8,196,464,39))
-	text_at(17,212,clock+"   ·   "+("本回合结束" if ended else "捕获率 %d%%" % roundi(100*combat.chance(hp))),AQUA,11)
-	text_at(17,227,"投贝中…" if animation == "throw" else message)
+	var chance: int = roundi(100*combat.chance(hp,foe.species,foe.level,foe.status))
+	text_at(15,212,clock+"  ·  "+("本回合结束" if ended else "捕获率 %d%%" % chance),AQUA,11)
+	text_at(15,227,"投贝中…" if animation == "throw" else message,CREAM,10)
 	if ended:
 		centered(332,220,"空格  跳过动画" if busy() else "E   继续",GOLD)
 	else:
-		for j: int in 2:
-			var x: int = 187 + j*82
+		for j: int in 4:
+			var x: int = 148+j*61
 			if slot == j:
-				panel(Rect2(x,202,76,27),CREAM,GOLD)
+				panel(Rect2(x,202,58,27),CREAM,GOLD)
 			var move: String = combat.data.species[pet.species].moves[j]
-			centered(x+38,220,combat.data.moves[move].name,DARK if slot==j else CREAM)
-		centered(408,220,"Q 投贝 ×%d" % capsules,GOLD)
+			centered(x+29,220,combat.data.moves[move].name,DARK if slot==j else CREAM,11)
+		centered(429,220,"Q 投贝 ×%d" % capsules,GOLD,11)
 	panel(Rect2(8,239,464,24))
-	centered(240,255,"← → 选招    E 出招    Esc 逃跑    F ×%d    空格 跳过动画" % speed,CREAM,11)
+	centered(240,255,"← → 选招   E 出招   Tab 换人   Esc 逃跑   F ×%d   空格 跳过" % speed,CREAM,11)
+	if switching:
+		panel(Rect2(115,28,250,197))
+		centered(240,50,"替换出战伙伴",GOLD,14)
+		for i: int in party.size():
+			var p: Dictionary = party[i]
+			var y: int = 71+i*22
+			if i == choice:
+				panel(Rect2(129,y-15,222,20),AQUA,Color("245060"))
+			text_at(138,y,combat.data.species[p.species].name)
+			text_at(211,y,"Lv.%d    HP %d/%d" % [p.level,p.hp,p.max_hp],MUTED,11)
+			text_at(316,y,"出战" if i == foe.active else Combat.STATUS[p.status],GOLD,10)
+		centered(240,210,"↑ ↓ 选择     E 换人     Esc 取消",AQUA,11)

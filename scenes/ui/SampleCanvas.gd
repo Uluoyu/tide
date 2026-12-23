@@ -9,6 +9,7 @@ const AQUA: Color = Color("88edcf")
 const DARK: Color = Color("162c42")
 const MUTED: Color = Color("bfd5d7")
 const FIELD: Texture2D = preload("res://assets/art/studies/field.png")
+const PLAYERS = preload("res://assets/art/day/players.png")
 const SPIRITS = preload("res://assets/art/day/spirits.png")
 var index: int
 var seconds: float = 0.0
@@ -37,6 +38,9 @@ func draw_field_creature(species: int, point: Vector2, back: bool, scale_up: int
 	var src: Rect2 = Rect2(32 if back else 0, species*32, 32, 32)
 	var target: Rect2 = Rect2(point - Vector2(16,28)*scale_up, Vector2(32,32)*scale_up)
 	draw_texture_rect_region(FIELD, target, src)
+
+func draw_player(feet: Vector2, look: int, col: int = 0, direction: int = 0, zoom: int = 1) -> void:
+	draw_texture_rect_region(PLAYERS,Rect2(feet-Vector2(16,28)*zoom,Vector2(32,32)*zoom),Rect2(96*look+32*col,32*direction,32,32))
 
 func draw_spirit(frame: int, feet: Vector2, back: bool = false, tint: Color = Color.WHITE, size: int = 80) -> void:
 	var src: Rect2 = Rect2(80 if back else 0,frame*80,80,80)

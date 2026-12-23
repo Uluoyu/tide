@@ -38,6 +38,7 @@ func _begin() -> void:
 	root.add_child(prompt)
 	if "--self-test" in OS.get_cmdline_user_args():
 		room.handle(KEY_ENTER)
+		room.handle(KEY_ENTER)
 		_track(1000)
 		room.handle(KEY_E)
 		room.world.feet = Vector2(176,120)

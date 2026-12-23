@@ -12,8 +12,8 @@ func _init(config: Dictionary) -> void:
 	tides = Tide.new(config.windows)
 	day = Day.new(config.rules)
 
-func initial(seed_value: int) -> Dictionary:
-	return State.create(seed_value)
+func initial(seed_value: int, player: String = "小满", look: int = 0, starter: String = "tide_bubble") -> Dictionary:
+	return State.create(seed_value,player,look,starter)
 
 func date_text(day: int) -> String:
 	var index: int = (day - 1) % 112
@@ -59,9 +59,12 @@ func step(state: Dictionary, command: Dictionary) -> Dictionary:
 	s.x = pos.x
 	s.y = pos.y
 	if not s.battle.is_empty():
-		error = day.combat.turn(s,action,events)
+		error = day.combat.turn(s,action,events,command.get("index"))
 		if error.is_empty():
 			_advance(s,int(day.rules.battle.minutes),events)
+	elif action in Day.Town.COMMANDS:
+		error = Day.Town.perform(s,command,pos,day.rules)
+		events.append(action)
 	elif action in ["evolve","set_lead"]:
 		error = day.manage_partner(s,action,command.get("index"))
 		events.append(action)
@@ -77,7 +80,7 @@ func step(state: Dictionary, command: Dictionary) -> Dictionary:
 	else:
 		error = day.perform(s,action,pos,window_index(s) if tide(s) == "low" else -1)
 		events.append(action)
-	if not State.fits(s.bag):
+	if not State.fits(s.bag,s.pack):
 		error = "full"
 	if not error.is_empty():
 		return {"state":state,"events":[],"error":error}

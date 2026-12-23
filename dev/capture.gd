@@ -113,7 +113,7 @@ func _day(world_seed: int) -> bool:
 	scene.save_dir = "user://p2_capture/"+str(Time.get_ticks_usec())
 	root.add_child(scene)
 	scene.process_mode = Node.PROCESS_MODE_DISABLED
-	var steps: Array = ["title",KEY_ENTER,"farm",Vector2(234,172),KEY_E,KEY_E,KEY_E,"garden",
+	var steps: Array = ["title",KEY_ENTER,"create",KEY_ENTER,"farm",Vector2(234,172),KEY_E,KEY_E,KEY_E,"garden",
 		Vector2(168,169),KEY_E,"teach",KEY_E,Vector2(142,215),KEY_E,"shore",KEY_T,"low",
 		Vector2(203,143),KEY_E,Vector2(307,158),KEY_E,Vector2(112,183),KEY_E,
 		Vector2(250,82),KEY_E,"craft",KEY_E,KEY_B,"bag",KEY_B,Vector2(142,80),KEY_E,
@@ -122,9 +122,12 @@ func _day(world_seed: int) -> bool:
 	if world_seed == 42:
 		steps.append_array([KEY_E,Vector2(67,157),KEY_E,Vector2(168,169),KEY_E,"memory",KEY_E,
 			KEY_B,KEY_TAB,"team",KEY_DOWN,"lion",KEY_E,"evolution",KEY_E,"evolved",KEY_E,KEY_F,KEY_B,
+			KEY_C,"calendar",KEY_ESCAPE,KEY_X,"dex",KEY_ESCAPE,Vector2(70,166),KEY_E,"town",
+			Vector2(346,155),KEY_E,"shop",KEY_ESCAPE,Vector2(145,155),KEY_E,"lab",KEY_B,"box",KEY_ESCAPE,
+			Vector2(245,121),KEY_E,"lin",KEY_E,KEY_J,"log",KEY_ESCAPE,Vector2(239,203),KEY_E,
 			{"advance":650},"night",Vector2(147,140),KEY_E,"home",
 			Vector2(176,120),KEY_E,"sleep",KEY_E,"summary",KEY_E,"morning",
-			Vector2(240,195),KEY_E,Vector2(355,175),KEY_E,Vector2(310,151),KEY_E,"lion_battle"])
+			Vector2(240,195),KEY_E,Vector2(355,175),KEY_E,Vector2(310,151),KEY_E,"lion_battle",KEY_TAB,"switch"])
 	for step: Variant in steps:
 		match typeof(step):
 			TYPE_VECTOR2: scene.world.feet = step
@@ -140,4 +143,24 @@ func _day(world_seed: int) -> bool:
 				if not _store(frame,"day_"+step,Vector2i(480,270)):
 					return false
 		scene.timeout = 0
-	return world_seed != 42 or (scene.game.state.day == 2 and scene.game.state.answered and scene.saved)
+	if world_seed != 42:
+		return true
+	if scene.game.state.day != 2 or not scene.game.state.answered or not scene.saved or not scene.battle:
+		return false
+	scene.handle(KEY_ESCAPE)
+	for i: int in 10:
+		if scene.battle.ended:
+			break
+		scene.handle(KEY_ESCAPE)
+		scene.handle(KEY_SPACE)
+	scene.handle(KEY_E)
+	for level: int in range(1,5):
+		var room: Dictionary = scene.world.room
+		scene.world.feet = room.rocks[room.ladder]+Vector2(-17,0)
+		scene.handle(KEY_E)
+		scene.handle(KEY_E)
+	scene.timeout = 0
+	scene._physics_process(0.0)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	return scene.game.state.depth == 5 and _store(root.get_texture().get_image(),"day_fifth",Vector2i(480,270))
